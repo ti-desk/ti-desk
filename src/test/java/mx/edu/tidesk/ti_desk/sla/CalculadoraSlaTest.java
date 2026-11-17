@@ -101,4 +101,21 @@ class CalculadoraSlaTest {
         Instant ahora = LIMITE_48H.plusSeconds(1);
         assertFalse(calculadoraEn(ahora).estaEnRiesgo(CREADO, LIMITE_48H, EstadoTicket.EN_PROCESO));
     }
+
+    @ParameterizedTest
+    @CsvSource({"CRITICA,4", "ALTA,24", "MEDIA,48", "BAJA,72"})
+    void limiteExactoYOchentaPorCientoParaCadaPrioridad(Prioridad prioridad, long horas) {
+        when(politicas.findById(prioridad))
+                .thenReturn(Optional.of(politica(prioridad, "1", String.valueOf(horas))));
+
+        Instant limite = calculadoraEn(CREADO).calcularFechaLimite(CREADO, prioridad);
+        Instant ochentaPorCiento = CREADO.plus(Duration.ofHours(horas).multipliedBy(80).dividedBy(100));
+
+        assertFalse(calculadoraEn(ochentaPorCiento.minusSeconds(1))
+                .estaEnRiesgo(CREADO, limite, EstadoTicket.ABIERTO));
+        assertTrue(calculadoraEn(ochentaPorCiento)
+                .estaEnRiesgo(CREADO, limite, EstadoTicket.ABIERTO));
+        assertFalse(calculadoraEn(limite).estaVencido(limite, EstadoTicket.ABIERTO));
+        assertTrue(calculadoraEn(limite.plusSeconds(1)).estaVencido(limite, EstadoTicket.ABIERTO));
+    }
 }
