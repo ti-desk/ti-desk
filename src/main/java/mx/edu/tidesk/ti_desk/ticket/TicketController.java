@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import mx.edu.tidesk.ti_desk.comun.ParametroInvalidoException;
 import mx.edu.tidesk.ti_desk.ticket.dto.AsignarTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CambiarEstadoRequest;
+import mx.edu.tidesk.ti_desk.ticket.dto.CambiarPrioridadRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CrearTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.FiltroTickets;
 import mx.edu.tidesk.ti_desk.ticket.dto.PaginaResponse;
@@ -106,6 +107,16 @@ public class TicketController {
     public TicketResponse asignar(@PathVariable Long id,
                                   @Valid @RequestBody(required = false) AsignarTicketRequest datos) {
         return ticketService.asignar(id, datos, usuarioActual.id(), usuarioActual.rol());
+    }
+
+    /**
+     * RF-10: cambiar la prioridad del ticket (solo ADMIN). Recalcula la fecha límite del SLA.
+     * Ejemplo: PATCH /api/v1/tickets/15/prioridad  {"prioridad":"ALTA"}
+     */
+    @PatchMapping("/{id}/prioridad")
+    public TicketResponse cambiarPrioridad(@PathVariable Long id,
+                                           @Valid @RequestBody CambiarPrioridadRequest datos) {
+        return ticketService.cambiarPrioridad(id, datos, usuarioActual.rol());
     }
 
     static Pageable paginacion(int page, int size, String sort) {
