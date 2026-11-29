@@ -5,7 +5,7 @@
 | Proyecto | TI-Desk: mesa de ayuda del área de TI |
 | Documento | Verificación de Docker y entorno local (Sprints 0 y 1) |
 | Responsable | Brenda Nashelly Gómez Reyes, Ingeniera de calidad (QA) |
-| Fecha de la verificación | 22 y 23 de octubre de 2026; cierre el 16 de noviembre de 2026 |
+| Fecha de la verificación | 22 y 23 de octubre de 2026; cierre el 16 de noviembre de 2026; criterios 2 a 5 completos el 29 de noviembre de 2026 |
 | Riesgo que atiende | "Docker o Testcontainers no corren en equipos personales" (anteproyecto, sección 16) |
 | Alternativa si falla | GitHub Codespaces |
 
@@ -65,13 +65,11 @@ Leyenda: ✅ cumple · ❌ no cumple · ⏳ por completar
 | Brenda Nashelly Gómez Reyes | QA | ✅ 29.9.1 | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Java 21.0.12.1, Spring Boot 4.1.1, PostgreSQL 16.15. Flyway aplicó 2 migraciones. Repetido el 23/10 con Testcontainers (ver 3.1). |
 | Ulises Díaz Antonio | Backend / BD | ✅ 29.9.2 | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Flyway validó y aplicó 2 migraciones. |
 | Sashid Blanco Garrido | Arquitectura / Seguridad | ✅ 29.9.1 | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Ejecución del 21/10. |
-| Fernando Gawalek Felipe | Project Manager | ✅ | — | — | — | ✅ BUILD SUCCESS | Confirmado por WhatsApp el 16/11/2026, con `main` que ya incluye Testcontainers. No reportó los criterios 2 a 5. |
-| Yahir Antonio Bautista Ramirez | DevOps / SRE | ✅ | — | — | — | ✅ BUILD SUCCESS | Confirmado por WhatsApp el 16/11/2026, con `main` que ya incluye Testcontainers. No reportó los criterios 2 a 5. |
-| Melissa Vásquez Zarate | Product Owner | ✅ | — | — | — | ✅ BUILD SUCCESS | Confirmado en el grupo de WhatsApp el 16/11/2026, con `main` que ya incluye Testcontainers. No reportó los criterios 2 a 5. |
+| Fernando Gawalek Felipe | Project Manager | ✅ | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Build con Testcontainers confirmado por WhatsApp el 16/11/2026; criterios 2 a 5 confirmados por WhatsApp el 29/11/2026. |
+| Yahir Antonio Bautista Ramirez | DevOps / SRE | ✅ | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Build con Testcontainers confirmado por WhatsApp el 16/11/2026; criterios 2 a 5 confirmados por WhatsApp el 29/11/2026. |
+| Melissa Vásquez Zarate | Product Owner | ✅ | ✅ | ✅ | ✅ | ✅ BUILD SUCCESS | Build con Testcontainers confirmado en el grupo de WhatsApp el 16/11/2026; criterios 2 a 5 confirmados por WhatsApp el 29/11/2026. |
 
-Leyenda adicional: — no reportado.
-
-Avance: 6 de 6 integrantes con `mvnw verify` en ✅. Brenda, Ulises y Sashid cumplen además los criterios 2 a 5; Fernando, Yahir y Melissa solo reportaron el build. Docker se marca ✅ en los seis porque el build con Testcontainers no corre sin Docker.
+Avance: 6 de 6 integrantes con ✅ en todos los criterios.
 
 ### 3.1 Confirmación de Testcontainers por integrante (H-06)
 
@@ -143,7 +141,7 @@ Estado: cerrado. El build con Testcontainers y el quality gate de cobertura func
 
 Estado de `main` al cierre (16/11/2026, commit `b2b9190`): GitHub Actions en verde con 120 pruebas, 0 incidencias de SpotBugs, 0 violaciones de Checkstyle y cobertura cumplida.
 
-Pendiente menor: Fernando, Yahir y Melissa no reportaron `docker compose up`, `compose ps` ni Mailpit (criterios 2 a 5). No bloquea el desarrollo, porque las pruebas ya no usan el compose; se pedirá antes de las pruebas de correo (Sprint 4), que sí usan Mailpit.
+Los criterios 2 a 5 (`docker run hello-world`, `docker compose up`, `compose ps` en `healthy` y Mailpit) quedaron confirmados en los 6 equipos el 29/11/2026, así que el entorno está listo también para las pruebas de correo del Sprint 4.
 
 Criterio de cierre aplicado: los 6 integrantes con `mvnw verify` en ✅ con Testcontainers.
 
@@ -158,3 +156,4 @@ Criterio de cierre aplicado: los 6 integrantes con `mvnw verify` en ✅ con Test
 | 0.3 | 23/10/2026 | Brenda | Procedimiento y resultados con Testcontainers (TID-17); H-02 resuelto; H-06 en verificación (1 de 6) |
 | 0.4 | 16/11/2026 | Brenda | H-01 marcado como resuelto (PR #34); H-06 sigue en verificación (1 de 6) |
 | 0.5 | 16/11/2026 | Brenda | Resultados de Fernando, Yahir y Melissa; H-06 resuelto (6 de 6), H-05 resuelto (PR #52), H-03 actualizado; conclusión de cierre |
+| 0.6 | 29/11/2026 | Brenda | Fernando, Yahir y Melissa confirman los criterios 2 a 5; los 6 integrantes cumplen todos los criterios |
