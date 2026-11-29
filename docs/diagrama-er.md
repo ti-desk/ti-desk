@@ -75,7 +75,15 @@ erDiagram
         numeric horas_primera_respuesta
         numeric horas_resolucion
     }
+    FOLIO_SECUENCIA {
+        int anio PK
+        int ultimo "último consecutivo del año"
+    }
 ```
+
+`FOLIO_SECUENCIA` no tiene relaciones: la usa `GeneradorFolio` para dar el consecutivo del
+folio `TID-AAAA-NNNNN` con un `INSERT ... ON CONFLICT ... RETURNING` atómico, que reinicia cada año.
+`POLITICA_SLA` se relaciona con `TICKET` por la prioridad, sin llave foránea (ver el diccionario).
 
 ## Enumeraciones
 - **Categoría:** RED, CORREO, EQUIPO, SOFTWARE, ACCESOS, OTRO
@@ -84,7 +92,7 @@ erDiagram
 - **Rol:** USUARIO, TECNICO, ADMIN
 - **Tipo de activo:** LAPTOP, ESCRITORIO, IMPRESORA, SWITCH, ACCESS_POINT, PROYECTOR, OTRO
 
-## Transiciones permitidas del ticket (se implementan en Sprint 2, RF-08)
+## Transiciones permitidas del ticket (RF-08, `EstadoTicket` y `MaquinaEstadosTicket`)
 - ABIERTO → ASIGNADO, CANCELADO
 - ASIGNADO → EN_PROCESO, CANCELADO
 - EN_PROCESO → EN_ESPERA, RESUELTO
