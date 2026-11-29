@@ -1,29 +1,74 @@
 package mx.edu.tidesk.ti_desk.activo;
 
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 import java.util.List;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
+import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+import mx.edu.tidesk.ti_desk.usuario.Usuario;
+import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Inventario de activos (RF-13). Recibe y devuelve DTO; la entidad no sale de aquí (ADR-002).
+ */
 @Service
 public class ActivoService {
 
-    private final ActivoRepository activoRepository;
+    private final ActivoRepository activos;
+    private final UsuarioRepository usuarios;
 
-    public ActivoService(ActivoRepository activoRepository) {
-        this.activoRepository = activoRepository;
+    public ActivoService(ActivoRepository activos, UsuarioRepository usuarios) {
+        this.activos = activos;
+        this.usuarios = usuarios;
     }
 
-    public List<Activo> listarTodos() {
-        return activoRepository.findAll();
+    /** Lista todos los activos, ordenados por id. */
+    @Transactional(readOnly = true)
+    public List<ActivoResponse> listar() {
+        return activos.findAll(Sort.by("id")).stream()
+                .map(ActivoResponse::de)
+                .toList();
     }
 
-    public Activo buscarPorId(Long id) {
-        return activoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activo no encontrado"));
+    /**
+     * Detalle de un activo.
+     * @throws RecursoNoEncontradoException si no existe (404)
+     */
+    @Transactional(readOnly = true)
+    public ActivoResponse obtener(Long id) {
+        return ActivoResponse.de(buscar(id));
     }
 
-    public Activo guardar(Activo activo) {
-        return activoRepository.save(activo);
+    /**
+     * Da de alta un activo. Siempre empieza en estado ACTIVO.
+     * @throws RecursoNoEncontradoException si el responsable indicado no existe (404)
+     */
+    @Transactional
+    public ActivoResponse crear(ActivoRequest datos) {
+        Activo activo = new Activo();
+        activo.setEtiquetaInventario(datos.etiquetaInventario().trim());
+        activo.setTipo(datos.tipo());
+        activo.setMarca(datos.marca());
+        activo.setModelo(datos.modelo());
+        activo.setNumeroSerie(datos.numeroSerie());
+        activo.setUbicacion(datos.ubicacion());
+        activo.setFechaAdquisicion(datos.fechaAdquisicion());
+        // El estado no se recibe: la entidad ya inicia en ACTIVO.
+
+        if (datos.responsableId() != null) {
+            Usuario responsable = usuarios.findById(datos.responsableId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException(
+                            "No existe el usuario con id " + datos.responsableId()));
+            activo.setResponsable(responsable);
+        }
+        return ActivoResponse.de(activos.save(activo));
+    }
+
+    private Activo buscar(Long id) {
+        return activos.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe el activo con id " + id));
     }
 }

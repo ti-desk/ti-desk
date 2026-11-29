@@ -1,71 +1,93 @@
 package mx.edu.tidesk.ti_desk.activo;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
+import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+import mx.edu.tidesk.ti_desk.usuario.Usuario;
+import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+/**
+ * Pruebas unitarias del inventario de activos (RF-13).
+ */
 class ActivoServiceTest {
 
-    @Mock
-    private ActivoRepository activoRepository;
+    private final ActivoRepository activos = mock(ActivoRepository.class);
+    private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
+    private final ActivoService servicio = new ActivoService(activos, usuarios);
 
-    @InjectMocks
-    private ActivoService activoService;
-
-    @Test
-    void buscarPorId_CuandoExiste_RetornaActivo() {
-        // 1. Preparar
-        Long id = 1L;
-        Activo activoFalso = new Activo();
-        activoFalso.setId(id);
-        activoFalso.setEtiquetaInventario("TID-LAP-001");
-        activoFalso.setTipo(TipoActivo.LAPTOP);
-        activoFalso.setEstado(EstadoActivo.ACTIVO);
-        
-        when(activoRepository.findById(id)).thenReturn(Optional.of(activoFalso));
-
-        // 2. Ejecutar
-        Activo resultado = activoService.buscarPorId(id);
-
-        // 3. Verificar
-        assertNotNull(resultado);
-        assertEquals("TID-LAP-001", resultado.getEtiquetaInventario());
-        assertEquals(TipoActivo.LAPTOP, resultado.getTipo());
-        verify(activoRepository, times(1)).findById(id);
+    private static ActivoRequest solicitud(Long responsableId) {
+        return new ActivoRequest("  TID-LAP-001 ", TipoActivo.LAPTOP, "Dell", "Latitude 5420",
+                "SN-123", "Edificio A, aula 101", LocalDate.of(2025, 1, 10), responsableId);
     }
 
     @Test
-    void buscarPorId_CuandoNoExiste_LanzaExcepcion() {
-        Long id = 99L;
-        when(activoRepository.findById(id)).thenReturn(Optional.empty());
+    void crearGuardaElActivoEnEstadoActivoYDevuelveElDto() {
+        when(activos.save(any(Activo.class))).thenAnswer(i -> {
+            Activo a = i.getArgument(0);
+            a.setId(7L);
+            return a;
+        });
 
-        // Asumo que tu servicio lanza un RuntimeException o similar si no lo encuentra
-        assertThrows(RuntimeException.class, () -> activoService.buscarPorId(id));
+        ActivoResponse respuesta = servicio.crear(solicitud(null));
+
+        assertThat(respuesta.id()).isEqualTo(7L);
+        assertThat(respuesta.etiquetaInventario()).isEqualTo("TID-LAP-001");
+        assertThat(respuesta.tipo()).isEqualTo(TipoActivo.LAPTOP);
+        assertThat(respuesta.estado()).isEqualTo(EstadoActivo.ACTIVO);
+        assertThat(respuesta.responsableId()).isNull();
     }
 
     @Test
-    void guardarActivo_AsignaValoresCorrectamente() {
-        // Preparar
-        Activo nuevoActivo = new Activo();
-        nuevoActivo.setEtiquetaInventario("TID-PC-002");
-        nuevoActivo.setTipo(TipoActivo.ESCRITORIO);
-        
-        when(activoRepository.save(any(Activo.class))).thenReturn(nuevoActivo);
+    void crearConResponsableLoAsigna() {
+        Usuario responsable = new Usuario();
+        responsable.setId(3L);
+        when(usuarios.findById(3L)).thenReturn(Optional.of(responsable));
+        when(activos.save(any(Activo.class))).thenAnswer(i -> i.getArgument(0));
 
-        // Ejecutar
-        Activo resultado = activoService.guardar(nuevoActivo); // Ajusta "guardar" al nombre de tu método
+        assertThat(servicio.crear(solicitud(3L)).responsableId()).isEqualTo(3L);
+    }
 
-        // Verificar
-        assertNotNull(resultado);
-        assertEquals("TID-PC-002", resultado.getEtiquetaInventario());
-        verify(activoRepository, times(1)).save(nuevoActivo);
+    @Test
+    void crearConResponsableInexistenteLanza404YNoGuarda() {
+        when(usuarios.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.crear(solicitud(99L)))
+                .isInstanceOf(RecursoNoEncontradoException.class);
+        verify(activos, never()).save(any());
+    }
+
+    @Test
+    void obtenerActivoInexistenteLanza404() {
+        when(activos.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.obtener(99L))
+                .isInstanceOf(RecursoNoEncontradoException.class);
+    }
+
+    @Test
+    void listarDevuelveDtos() {
+        Activo activo = new Activo();
+        activo.setId(1L);
+        activo.setEtiquetaInventario("TID-SRV-001");
+        activo.setTipo(TipoActivo.SERVIDOR);
+        when(activos.findAll(any(Sort.class))).thenReturn(List.of(activo));
+
+        List<ActivoResponse> lista = servicio.listar();
+
+        assertThat(lista).hasSize(1);
+        assertThat(lista.get(0).tipo()).isEqualTo(TipoActivo.SERVIDOR);
     }
 }

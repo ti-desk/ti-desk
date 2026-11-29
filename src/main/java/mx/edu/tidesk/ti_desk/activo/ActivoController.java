@@ -1,12 +1,25 @@
 package mx.edu.tidesk.ti_desk.activo;
 
-import mx.edu.tidesk.ti_desk.activo.dto.ActivoDTO;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+/**
+ * API del inventario de activos (RF-13).
+ * ADMIN da de alta; ADMIN y TECNICO consultan; USUARIO no tiene acceso.
+ * Solo recibe y responde; las reglas viven en ActivoService (ADR-002).
+ */
 @RestController
 @RequestMapping("/api/v1/activos")
 public class ActivoController {
@@ -17,31 +30,29 @@ public class ActivoController {
         this.activoService = activoService;
     }
 
+    /** Lista de activos. Solo ADMIN y TECNICO. */
     @GetMapping
-    public List<Activo> listar() {
-        return activoService.listarTodos();
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    public List<ActivoResponse> listar() {
+        return activoService.listar();
     }
 
+    /** Detalle de un activo. 404 si no existe. Solo ADMIN y TECNICO. */
     @GetMapping("/{id}")
-    public ResponseEntity<Activo> buscar(@PathVariable Long id) {
-        return ResponseEntity.ok(activoService.buscarPorId(id));
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    public ActivoResponse detalle(@PathVariable Long id) {
+        return activoService.obtener(id);
     }
 
-    // --- AQUÍ APLICAMOS LOS CAMBIOS DE SASHI ---
+    /** Alta de un activo. Responde 201 con el encabezado Location. Solo ADMIN. */
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TECNICO')") // 1. Seguridad
-    public ResponseEntity<Activo> crear(@RequestBody ActivoDTO activoDTO) { // 2. Uso de DTO
-        
-        // Mapeamos el DTO a la Entidad
-        Activo nuevoActivo = new Activo();
-        nuevoActivo.setEtiquetaInventario(activoDTO.getEtiquetaInventario());
-        nuevoActivo.setTipo(activoDTO.getTipo());
-        nuevoActivo.setMarca(activoDTO.getMarca());
-        nuevoActivo.setModelo(activoDTO.getModelo());
-        nuevoActivo.setNumeroSerie(activoDTO.getNumeroSerie());
-        nuevoActivo.setUbicacion(activoDTO.getUbicacion());
-        nuevoActivo.setEstado(activoDTO.getEstado() != null ? activoDTO.getEstado() : EstadoActivo.ACTIVO);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(activoService.guardar(nuevoActivo));
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ActivoResponse> crear(@Valid @RequestBody ActivoRequest datos) {
+        ActivoResponse creado = activoService.crear(datos);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(creado.id())
+                .toUri();
+        return ResponseEntity.created(ubicacion).body(creado);
     }
 }
