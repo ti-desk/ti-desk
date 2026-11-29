@@ -1,8 +1,6 @@
 package mx.edu.tidesk.ti_desk.ticket;
 
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
@@ -15,10 +13,10 @@ import mx.edu.tidesk.ti_desk.comentario.dto.ComentarioResponse;
 import mx.edu.tidesk.ti_desk.comun.AccionNoPermitidaException;
 import mx.edu.tidesk.ti_desk.comun.ParametroInvalidoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
-import mx.edu.tidesk.ti_desk.sla.PoliticaSla;
-import mx.edu.tidesk.ti_desk.sla.PoliticaSlaRepository;
+import mx.edu.tidesk.ti_desk.sla.CalculadoraSla;
 import mx.edu.tidesk.ti_desk.ticket.dto.AsignarTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CambiarEstadoRequest;
+import mx.edu.tidesk.ti_desk.ticket.dto.CambiarPrioridadRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CrearTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.FiltroTickets;
 import mx.edu.tidesk.ti_desk.ticket.dto.HistorialEstadoResponse;
@@ -46,7 +44,7 @@ public class TicketService {
     private final TicketRepository tickets;
     private final UsuarioRepository usuarios;
     private final ActivoRepository activos;
-    private final PoliticaSlaRepository politicas;
+    private final CalculadoraSla calculadora;
     private final GeneradorFolio generadorFolio;
     private final MaquinaEstadosTicket maquinaEstados;
     private final ComentarioRepository comentarios;
@@ -54,14 +52,14 @@ public class TicketService {
     private final Clock clock;
 
     public TicketService(TicketRepository tickets, UsuarioRepository usuarios,
-                         ActivoRepository activos, PoliticaSlaRepository politicas,
+                         ActivoRepository activos, CalculadoraSla calculadora,
                          GeneradorFolio generadorFolio, MaquinaEstadosTicket maquinaEstados,
                          ComentarioRepository comentarios, HistorialEstadoRepository historial,
                          Clock clock) {
         this.tickets = tickets;
         this.usuarios = usuarios;
         this.activos = activos;
-        this.politicas = politicas;
+        this.calculadora = calculadora;
         this.generadorFolio = generadorFolio;
         this.maquinaEstados = maquinaEstados;
         this.comentarios = comentarios;
@@ -86,11 +84,8 @@ public class TicketService {
                             "No existe el activo con id " + datos.activoId()));
         }
 
-        PoliticaSla politica = politicas.findById(datos.prioridad())
-                .orElseThrow(() -> new IllegalStateException(
-                        "No hay política de SLA para la prioridad " + datos.prioridad()));
-
         Instant ahora = Instant.now(clock);
+        Instant limiteSla = calculadora.calcularFechaLimite(ahora, datos.prioridad());
 
         Ticket ticket = new Ticket();
         ticket.setFolio(generadorFolio.siguiente(ahora.atZone(ZoneOffset.UTC).getYear()));
@@ -102,7 +97,7 @@ public class TicketService {
         ticket.setSolicitante(solicitante);
         ticket.setActivo(activo);
         ticket.setCreadoEn(ahora);
-        ticket.setFechaLimiteSla(ahora.plus(duracion(politica)));
+        ticket.setFechaLimiteSla(limiteSla);
 
         Ticket guardado = tickets.save(ticket);
         maquinaEstados.registrarCreacion(guardado);
@@ -161,6 +156,41 @@ public class TicketService {
 
         maquinaEstados.cambiar(ticket, nuevo, usuarios.getReferenceById(usuarioId),
                 limpiar(datos.motivo()));
+        // saveAndFlush: si otro usuario cambió el ticket, el @Version falla aquí y responde 409.
+        return TicketResponse.desde(tickets.saveAndFlush(ticket));
+    }
+
+    /**
+     * RF-10: cambia la prioridad del ticket (solo ADMIN) y recalcula su fecha límite de SLA.
+     * El plazo se cuenta siempre desde la fecha de creación, no desde el cambio. También se
+     * actualizan las banderas de vencido y en riesgo con la nueva fecha límite.
+     *
+     * <ul>
+     *   <li>404 si el ticket no existe.</li>
+     *   <li>403 si el usuario no es ADMIN.</li>
+     *   <li>409 si alguien más modificó el ticket al mismo tiempo.</li>
+     * </ul>
+     */
+    @Transactional
+    public TicketResponse cambiarPrioridad(Long ticketId, CambiarPrioridadRequest datos, Rol rol) {
+        if (rol != Rol.ADMIN) {
+            throw new AccionNoPermitidaException(
+                    "Solo un administrador puede cambiar la prioridad de un ticket.");
+        }
+        Ticket ticket = tickets.findById(ticketId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe el ticket con id " + ticketId));
+        Prioridad nueva = datos.prioridad();
+        if (nueva == ticket.getPrioridad()) {
+            return TicketResponse.desde(ticket);
+        }
+
+        Instant limite = calculadora.calcularFechaLimite(ticket.getCreadoEn(), nueva);
+        ticket.setPrioridad(nueva);
+        ticket.setFechaLimiteSla(limite);
+        ticket.setSlaVencido(calculadora.estaVencido(limite, ticket.getEstado()));
+        ticket.setSlaEnRiesgo(
+                calculadora.estaEnRiesgo(ticket.getCreadoEn(), limite, ticket.getEstado()));
         // saveAndFlush: si otro usuario cambió el ticket, el @Version falla aquí y responde 409.
         return TicketResponse.desde(tickets.saveAndFlush(ticket));
     }
@@ -290,13 +320,5 @@ public class TicketService {
             return null;
         }
         return texto.strip();
-    }
-
-    private static Duration duracion(PoliticaSla politica) {
-        // Las horas pueden tener decimales (CRÍTICA = 0.5 h de primera respuesta).
-        long segundos = politica.getHorasResolucion()
-                .multiply(BigDecimal.valueOf(3600))
-                .longValue();
-        return Duration.ofSeconds(segundos);
     }
 }
