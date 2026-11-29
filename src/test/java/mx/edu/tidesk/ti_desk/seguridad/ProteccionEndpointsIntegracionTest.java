@@ -6,6 +6,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import mx.edu.tidesk.ti_desk.ApiIntegracionTest;
  * <p>La lista {@link #PROTEGIDOS} es el inventario de la API. La prueba
  * {@link #elInventarioCubreTodosLosEndpointsDeLaAplicacion()} la compara con los
  * endpoints que Spring registra al arrancar: si alguien agrega un endpoint nuevo (por
- * ejemplo, el inventario de activos de RF-13) y no lo agrega aquí, el build falla. Así el
+ * ejemplo, la edición o la baja de activos de RF-13) y no lo agrega aquí, el build falla. Así el
  * "100 % protegido" se mantiene solo y no depende de revisar a mano.
  */
 class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
@@ -47,7 +48,10 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "PATCH /api/v1/tickets/{id}/asignacion",
             "PATCH /api/v1/tickets/{id}/prioridad",
             "POST /api/v1/tickets/{ticketId}/comentarios",
-            "GET /api/v1/tickets/{ticketId}/comentarios");
+            "GET /api/v1/tickets/{ticketId}/comentarios",
+            "GET /api/v1/activos",
+            "GET /api/v1/activos/{id}",
+            "POST /api/v1/activos");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -123,7 +127,11 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "PATCH /api/v1/usuarios/{id}"),
                 Arguments.of("USUARIO", "PATCH /api/v1/tickets/{id}/prioridad"),
                 Arguments.of("TECNICO", "PATCH /api/v1/tickets/{id}/prioridad"),
-                Arguments.of("USUARIO", "PATCH /api/v1/tickets/{id}/asignacion"));
+                Arguments.of("USUARIO", "PATCH /api/v1/tickets/{id}/asignacion"),
+                Arguments.of("USUARIO", "GET /api/v1/activos"),
+                Arguments.of("USUARIO", "GET /api/v1/activos/{id}"),
+                Arguments.of("USUARIO", "POST /api/v1/activos"),
+                Arguments.of("TECNICO", "POST /api/v1/activos"));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -133,7 +141,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         Sesion quien = "USUARIO".equals(rol) ? solicitante : nuevaSesion(rol);
         long ticket = nuevoTicket(solicitante);
 
-        HttpResponse<String> respuesta = enviar(endpoint, quien.token(), ticket, quien.id());
+        HttpResponse<String> respuesta = enviar(endpoint, quien.token(), ticket, quien.id(), activoNuevo());
 
         assertThat(respuesta.statusCode()).isEqualTo(403);
         assertThat(tipoDeContenido(respuesta)).startsWith(PROBLEM_JSON);
@@ -153,7 +161,10 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "PATCH /api/v1/tickets/{id}/asignacion", 200),
                 Arguments.of("ADMIN", "PATCH /api/v1/tickets/{id}/prioridad", 200),
                 Arguments.of("USUARIO", "POST /api/v1/tickets/{ticketId}/comentarios", 201),
-                Arguments.of("USUARIO", "GET /api/v1/tickets/{ticketId}/comentarios", 200));
+                Arguments.of("USUARIO", "GET /api/v1/tickets/{ticketId}/comentarios", 200),
+                Arguments.of("TECNICO", "GET /api/v1/activos", 200),
+                Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
+                Arguments.of("ADMIN", "POST /api/v1/activos", 201));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -164,7 +175,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         long ticket = nuevoTicket(solicitante);
         long objetivo = endpoint.startsWith("PATCH /api/v1/usuarios") ? nuevaSesion("USUARIO").id() : quien.id();
 
-        HttpResponse<String> respuesta = enviar(endpoint, quien.token(), ticket, objetivo);
+        HttpResponse<String> respuesta = enviar(endpoint, quien.token(), ticket, objetivo, activoNuevo());
 
         assertThat(respuesta.statusCode()).as(respuesta.body()).isEqualTo(esperado);
     }
@@ -189,17 +200,26 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
     }
 
     private HttpResponse<String> enviar(String endpoint, String token) throws Exception {
-        return enviar(endpoint, token, 1, 1);
+        return enviar(endpoint, token, 1, 1, 1);
+    }
+
+    /** Un activo dado de alta por un ADMIN, para los casos de GET /activos/{id}. */
+    private long activoNuevo() throws Exception {
+        HttpResponse<String> respuesta = post("/api/v1/activos", cuerpoPara("/api/v1/activos"),
+                nuevaSesion("ADMIN").token());
+        assertThat(respuesta.statusCode()).isEqualTo(201);
+        return numero(respuesta, "$.id");
     }
 
     /** Hace la petición con un cuerpo válido para cada endpoint. */
-    private HttpResponse<String> enviar(String endpoint, String token, long ticketId, long usuarioId)
-            throws Exception {
+    private HttpResponse<String> enviar(String endpoint, String token, long ticketId, long usuarioId,
+            long activoId) throws Exception {
         String[] partes = endpoint.split(" ");
         String metodo = partes[0];
         String ruta = partes[1]
                 .replace("{ticketId}", String.valueOf(ticketId))
                 .replace("/usuarios/{id}", "/usuarios/" + usuarioId)
+                .replace("/activos/{id}", "/activos/" + activoId)
                 .replace("{id}", String.valueOf(ticketId));
         String cuerpo = cuerpoPara(partes[1]);
         return switch (metodo) {
@@ -225,6 +245,11 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         }
         if (ruta.endsWith("/prioridad")) {
             return "{\"prioridad\":\"CRITICA\"}";
+        }
+        if (ruta.endsWith("/activos")) {
+            // La etiqueta es única: una distinta en cada petición.
+            return "{\"etiquetaInventario\":\"TID-PRB-" + UUID.randomUUID().toString().substring(0, 8)
+                    + "\",\"tipo\":\"LAPTOP\"}";
         }
         if (ruta.endsWith("/comentarios")) {
             return "{\"texto\":\"¿Hay novedades?\"}";
