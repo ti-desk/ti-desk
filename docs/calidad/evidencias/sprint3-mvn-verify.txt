@@ -1,0 +1,51 @@
+TI-Desk · Evidencia de ejecución de pruebas · Sprint 3
+Comando: ./mvnw -B clean verify
+Fecha: 29/11/2026 · main (a84868e) con los PR #99, #100, #102 y #104 combinados
+Entorno: Ubuntu 24.04.5 LTS (Linux), OpenJDK 21.0.13.1, Maven 3.10.2 (wrapper), Docker 29.9.3, Testcontainers con postgres:16
+
+--- Análisis estático (QG-3) ---
+BugInstance size is 0
+You have 0 Checkstyle violations.
+
+--- Pruebas por clase (Surefire) ---
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.097 s -- in config.ClockConfigTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.844 s -- in comentario.ComentarioServiceTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.24 s -- in comentario.ComentarioIntegracionTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.607 s -- in comentario.ComentarioControllerTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.380 s -- in FlujoCompletoIntegracionTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in seguridad.AuthServiceTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.115 s -- in seguridad.AutenticacionIntegracionTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in seguridad.JwtServiceTest
+Tests run: 45, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.656 s -- in seguridad.ProteccionEndpointsIntegracionTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.345 s -- in seguridad.SecurityConfigTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.693 s -- in seguridad.AuthControllerTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.264 s -- in seguridad.JwtAuthenticationFilterTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in seguridad.ProblemDetailSeguridadTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in usuario.RegistroRequestTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.504 s -- in usuario.UsuarioControllerTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in usuario.AdminInicialTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in usuario.UsuarioAdministracionTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.135 s -- in usuario.UsuarioAdministracionIntegracionTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.256 s -- in usuario.UsuarioServiceTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.408 s -- in SemillaDesarrolloTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.056 s -- in InfraestructuraTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in ticket.CategoriaTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.531 s -- in ticket.TicketServicePrioridadTest
+Tests run: 29, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.519 s -- in ticket.TicketControllerTest
+Tests run: 50, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.181 s -- in ticket.TicketServiceTest
+Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.27 s -- in ticket.TicketFlujoIntegracionTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.559 s -- in ticket.TicketIntegracionTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in ticket.GeneradorFolioTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in ticket.MaquinaEstadosTicketTest
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in ticket.EstadoTicketTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in ticket.PrioridadTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.095 s -- in ticket.TicketSpecificationsTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in sla.CalculadoraSlaTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in sla.RevisorSlaJobTest
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.096 s -- in sla.SlaIntegracionTest
+
+--- Resultado ---
+Tests run: 420, Failures: 0, Errors: 0, Skipped: 0
+All coverage checks have been met.
+BUILD SUCCESS
+Total time:  01:59 min
