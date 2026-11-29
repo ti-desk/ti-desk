@@ -22,6 +22,7 @@ import mx.edu.tidesk.ti_desk.comentario.ComentarioRepository;
 import mx.edu.tidesk.ti_desk.comun.AccionNoPermitidaException;
 import mx.edu.tidesk.ti_desk.comun.ParametroInvalidoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+import mx.edu.tidesk.ti_desk.sla.CalculadoraSla;
 import mx.edu.tidesk.ti_desk.sla.PoliticaSla;
 import mx.edu.tidesk.ti_desk.sla.PoliticaSlaRepository;
 import mx.edu.tidesk.ti_desk.ticket.dto.AsignarTicketRequest;
@@ -68,7 +69,8 @@ class TicketServiceTest {
         historial = mock(HistorialEstadoRepository.class);
         comentarios = mock(ComentarioRepository.class);
         Clock reloj = Clock.fixed(AHORA, ZoneOffset.UTC);
-        servicio = new TicketService(tickets, usuarios, activos, politicas, generadorFolio,
+        servicio = new TicketService(tickets, usuarios, activos,
+                new CalculadoraSla(reloj, politicas), generadorFolio,
                 new MaquinaEstadosTicket(historial, reloj), comentarios, historial, reloj);
 
         solicitante = new Usuario();
