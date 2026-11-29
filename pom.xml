@@ -269,9 +269,7 @@
 								<exclude>**/dto/**</exclude>
 								<!-- NUEVO: la clase de arranque no cuenta para la cobertura -->
 								<exclude>**/*Application.class</exclude>
-								<!-- Activo sigue excluida hasta que entre su lógica (RF-13). Ticket, HistorialEstado,
-								     Comentario y PoliticaSla ya cuentan: tienen lógica probada (acción B-01 de QA). -->
-								<exclude>**/activo/Activo.class</exclude>
+								<!-- Las entidades JPA ya no se excluyen: todas tienen lógica probada (acción B-01 de QA). -->
 							</excludes>
 						</configuration>
 					</execution>
