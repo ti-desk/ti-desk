@@ -15,6 +15,7 @@ public interface ActivoRepository extends JpaRepository<Activo, Long>, JpaSpecif
 
     boolean existsByEtiquetaInventarioAndIdNot(String etiquetaInventario, Long id);
 
+
     Optional<Activo> findByEtiquetaInventario(String etiquetaInventario);
 
     // Busqueda por etiqueta o numero de serie (RF-13)
