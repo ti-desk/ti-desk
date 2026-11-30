@@ -96,6 +96,24 @@ class TicketIntegracionTest extends IntegracionBaseTest {
     }
 
     @Test
+    void o05LasFechasQueRespondeCrearTicketSonLasMismasQueGuardaLaBase() throws Exception {
+        // Issue #101: la respuesta no debe traer más precisión que la base (microsegundos).
+        Sesion ana = nuevaSesion("USUARIO");
+
+        HttpResponse<String> respuesta = crearTicket(ana, "MEDIA");
+
+        long id = idDe(respuesta);
+        Instant creadoRespuesta = Instant.parse(JsonPath.read(respuesta.body(), "$.creadoEn"));
+        Instant limiteRespuesta = Instant.parse(JsonPath.read(respuesta.body(), "$.fechaLimiteSla"));
+        Instant creadoBase = jdbc.queryForObject(
+                "SELECT creado_en FROM ticket WHERE id = ?", java.sql.Timestamp.class, id).toInstant();
+        Instant limiteBase = jdbc.queryForObject(
+                "SELECT fecha_limite_sla FROM ticket WHERE id = ?", java.sql.Timestamp.class, id).toInstant();
+        assertThat(creadoRespuesta).isEqualTo(creadoBase);
+        assertThat(limiteRespuesta).isEqualTo(limiteBase);
+    }
+
+    @Test
     void cp011CrearTicketSinTituloResponde400ConDetallePorCampoYNoGuardaNada() throws Exception {
         Sesion ana = nuevaSesion("USUARIO");
 
