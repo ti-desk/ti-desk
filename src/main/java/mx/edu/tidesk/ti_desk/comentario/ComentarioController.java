@@ -16,6 +16,7 @@ import mx.edu.tidesk.ti_desk.usuario.UsuarioActual;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
  * API de comentarios de un ticket (RF-07). Solo usa servicios, nunca repositorios.
  *
  * <p>Los errores se devuelven como {@code application/problem+json} (ProblemDetail).
+ *
+ * <p>Cada endpoint declara con {@code @PreAuthorize} qué roles pueden llamarlo (O-06). La regla
+ * de los comentarios internos sigue en ComentarioService.
  */
 @RestController
 @RequestMapping("/api/v1/tickets/{ticketId}/comentarios")
@@ -75,6 +79,7 @@ public class ComentarioController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public ResponseEntity<ComentarioResponse> comentar(
             @Parameter(description = "Id del ticket") @PathVariable Long ticketId,
             @Valid @RequestBody CrearComentarioRequest datos) {
@@ -90,6 +95,7 @@ public class ComentarioController {
                     + "Un USUARIO no ve los comentarios internos.")
     @ApiResponse(responseCode = "200", description = "Lista de comentarios")
     @GetMapping
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public List<ComentarioResponse> listar(
             @Parameter(description = "Id del ticket") @PathVariable Long ticketId) {
         return comentarioService.listar(ticketId, usuarioActual.id(), usuarioActual.rol());
