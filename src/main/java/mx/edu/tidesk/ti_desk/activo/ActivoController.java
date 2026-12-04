@@ -1,0 +1,58 @@
+package mx.edu.tidesk.ti_desk.activo;
+
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
+import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+/**
+ * API del inventario de activos (RF-13).
+ * ADMIN da de alta; ADMIN y TECNICO consultan; USUARIO no tiene acceso.
+ * Solo recibe y responde; las reglas viven en ActivoService (ADR-002).
+ */
+@RestController
+@RequestMapping("/api/v1/activos")
+public class ActivoController {
+
+    private final ActivoService activoService;
+
+    public ActivoController(ActivoService activoService) {
+        this.activoService = activoService;
+    }
+
+    /** Lista de activos. Solo ADMIN y TECNICO. */
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    public List<ActivoResponse> listar() {
+        return activoService.listar();
+    }
+
+    /** Detalle de un activo. 404 si no existe. Solo ADMIN y TECNICO. */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    public ActivoResponse detalle(@PathVariable Long id) {
+        return activoService.obtener(id);
+    }
+
+    /** Alta de un activo. Responde 201 con el encabezado Location. Solo ADMIN. */
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ActivoResponse> crear(@Valid @RequestBody ActivoRequest datos) {
+        ActivoResponse creado = activoService.crear(datos);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(creado.id())
+                .toUri();
+        return ResponseEntity.created(ubicacion).body(creado);
+    }
+}

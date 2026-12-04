@@ -1,4 +1,4 @@
-# Diccionario de datos — TI-Desk (V1)
+# Diccionario de datos — TI-Desk (V1 a V3)
 
 Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se presentan en America/Mexico_City.
 
@@ -90,3 +90,16 @@ Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se pres
 - usuario 1—N comentario (autor) · usuario 1—N historial_estado
 - usuario 1—N activo (responsable)
 - politica_sla se consulta por `prioridad` (sin FK; la validan las restricciones CHECK)
+
+## Migraciones y semillas
+| Archivo | Contenido | Cuándo se aplica |
+|---|---|---|
+| `db/migration/V1__crear_tablas.sql` | Tablas, llaves y restricciones CHECK | Siempre |
+| `db/migration/V2__indices.sql` | Índices de ticket, comentario, historial y activo | Siempre |
+| `db/migration/V3__datos_semilla_sla.sql` | Políticas de SLA por prioridad | Siempre |
+| `db/seed-dev/R__datos_semilla_usuarios.sql` | Un usuario demo por rol | Solo con el perfil `dev` |
+| `db/seed-dev/R__demo_tickets.sql` | Activos, tickets, comentarios e historial para la demo | Solo con el perfil `dev` |
+
+Las semillas de `db/seed-dev` son repetibles (`R__`): no ocupan número de versión y Flyway las
+aplica después de las migraciones versionadas. Cualquier cambio de esquema nuevo va como
+`V<n>__descripcion.sql` en `db/migration` y lo revisa Ulises.

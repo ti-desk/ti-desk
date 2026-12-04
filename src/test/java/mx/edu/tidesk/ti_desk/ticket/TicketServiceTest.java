@@ -17,11 +17,13 @@ import java.util.Optional;
 
 import mx.edu.tidesk.ti_desk.activo.Activo;
 import mx.edu.tidesk.ti_desk.activo.ActivoRepository;
+import mx.edu.tidesk.ti_desk.activo.EstadoActivo;
 import mx.edu.tidesk.ti_desk.comentario.Comentario;
 import mx.edu.tidesk.ti_desk.comentario.ComentarioRepository;
 import mx.edu.tidesk.ti_desk.comun.AccionNoPermitidaException;
 import mx.edu.tidesk.ti_desk.comun.ParametroInvalidoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+import mx.edu.tidesk.ti_desk.sla.CalculadoraSla;
 import mx.edu.tidesk.ti_desk.sla.PoliticaSla;
 import mx.edu.tidesk.ti_desk.sla.PoliticaSlaRepository;
 import mx.edu.tidesk.ti_desk.ticket.dto.AsignarTicketRequest;
@@ -31,6 +33,7 @@ import mx.edu.tidesk.ti_desk.ticket.dto.FiltroTickets;
 import mx.edu.tidesk.ti_desk.ticket.dto.PaginaResponse;
 import mx.edu.tidesk.ti_desk.ticket.dto.TicketDetalleResponse;
 import mx.edu.tidesk.ti_desk.ticket.dto.TicketResponse;
+import mx.edu.tidesk.ti_desk.usuario.CambioNoPermitidoException;
 import mx.edu.tidesk.ti_desk.usuario.Rol;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
@@ -68,8 +71,9 @@ class TicketServiceTest {
         historial = mock(HistorialEstadoRepository.class);
         comentarios = mock(ComentarioRepository.class);
         Clock reloj = Clock.fixed(AHORA, ZoneOffset.UTC);
-        servicio = new TicketService(tickets, usuarios, activos, politicas, generadorFolio,
-                new MaquinaEstadosTicket(historial, reloj), comentarios, historial, reloj);
+        servicio = new TicketService(tickets, usuarios, activos,
+                new CalculadoraSla(reloj, politicas), generadorFolio,
+                new MaquinaEstadosTicket(historial, reloj, evento -> { }), comentarios, historial, reloj);
 
         solicitante = new Usuario();
         solicitante.setId(7L);
@@ -122,6 +126,22 @@ class TicketServiceTest {
         TicketResponse creado = servicio.crear(peticion(Prioridad.ALTA, 5L), 7L);
 
         assertThat(creado.activoId()).isEqualTo(5L);
+    }
+
+    @Test
+    void responde409SiElActivoEstaDadoDeBaja() {
+        // CP-058: no se crean tickets sobre un activo dado de baja.
+        Activo activo = new Activo();
+        activo.setId(6L);
+        activo.setEtiquetaInventario("UTM-IMP-0002");
+        activo.setEstado(EstadoActivo.BAJA);
+        when(activos.findById(6L)).thenReturn(Optional.of(activo));
+
+        assertThatThrownBy(() -> servicio.crear(peticion(Prioridad.MEDIA, 6L), 7L))
+                .isInstanceOf(CambioNoPermitidoException.class)
+                .hasMessageContaining("UTM-IMP-0002")
+                .hasMessageContaining("dado de baja");
+        verify(tickets, never()).save(any());
     }
 
     @Test
