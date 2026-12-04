@@ -1,4 +1,4 @@
-# Diccionario de datos — TI-Desk (V1 a V3)
+# Diccionario de datos — TI-Desk (V1 a V4)
 
 Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se presentan en America/Mexico_City.
 
@@ -26,7 +26,7 @@ Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se pres
 |---|---|---|---|
 | id | BIGINT | No | PK |
 | etiqueta_inventario | VARCHAR(40) | No | Única |
-| tipo | VARCHAR(20) | No | LAPTOP, ESCRITORIO, IMPRESORA, SWITCH, ACCESS_POINT, PROYECTOR, OTRO |
+| tipo | VARCHAR(20) | No | LAPTOP, ESCRITORIO, IMPRESORA, SWITCH, ACCESS_POINT, PROYECTOR, SERVIDOR, OTRO |
 | marca, modelo | VARCHAR(80) | Sí | |
 | numero_serie | VARCHAR(80) | Sí | Indexado para búsqueda |
 | ubicacion | VARCHAR(160) | Sí | |
@@ -97,6 +97,7 @@ Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se pres
 | `db/migration/V1__crear_tablas.sql` | Tablas, llaves y restricciones CHECK | Siempre |
 | `db/migration/V2__indices.sql` | Índices de ticket, comentario, historial y activo | Siempre |
 | `db/migration/V3__datos_semilla_sla.sql` | Políticas de SLA por prioridad | Siempre |
+| `db/migration/V4__agregar_tipo_servidor.sql` | Agrega SERVIDOR al `CHECK` de `activo.tipo` | Siempre |
 | `db/seed-dev/R__datos_semilla_usuarios.sql` | Un usuario demo por rol | Solo con el perfil `dev` |
 | `db/seed-dev/R__demo_tickets.sql` | Activos, tickets, comentarios e historial para la demo | Solo con el perfil `dev` |
 
