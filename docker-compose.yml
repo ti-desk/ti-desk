@@ -1,28 +1,49 @@
 services:
   db:
     image: postgres:16
-    container_name: tidesk-postgres
+    container_name: tidesk-db
     environment:
-      POSTGRES_DB: tidesk_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-tidesk_db}
+      POSTGRES_USER: ${POSTGRES_USER:-tidesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
+      TZ: America/Mexico_City
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/init-dw.sql:/docker-entrypoint-initdb.d/01-init-dw.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d tidesk_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tidesk} -d ${POSTGRES_DB:-tidesk_db}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   mail:
     image: axllent/mailpit
     container_name: tidesk-mailpit
     ports:
-      - "8025:8025" # Interfaz web de correo
-      - "1025:1025" # Servidor SMTP para Spring Boot
-    restart: unless-stopped
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tidesk-api
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-tidesk_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-tidesk}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
+      SPRING_MAIL_HOST: mail
+      SPRING_MAIL_PORT: 1025
+      TZ: America/Mexico_City
+    ports:
+      - "${API_PORT:-8080}:8080"
 
 volumes:
   pgdata:
