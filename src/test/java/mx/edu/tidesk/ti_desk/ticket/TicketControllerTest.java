@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -16,12 +17,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
 import mx.edu.tidesk.ti_desk.comun.AccionNoPermitidaException;
 import mx.edu.tidesk.ti_desk.comun.ManejadorErrores;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
 import mx.edu.tidesk.ti_desk.ticket.dto.AsignarTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CambiarEstadoRequest;
+import mx.edu.tidesk.ti_desk.ticket.dto.CambiarPrioridadRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.CrearTicketRequest;
 import mx.edu.tidesk.ti_desk.ticket.dto.FiltroTickets;
 import mx.edu.tidesk.ti_desk.ticket.dto.HistorialEstadoResponse;
@@ -37,6 +40,9 @@ import mx.edu.tidesk.ti_desk.seguridad.WithMockCustomUser;
 import mx.edu.tidesk.ti_desk.usuario.Rol;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -46,8 +52,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Contrato y seguridad de la API de tickets (RF-04 y RF-05). Por defecto la
@@ -378,13 +386,15 @@ class TicketControllerTest {
     }
 
     @Test
-    void asignarComoUsuarioResponde403() throws Exception {
-        when(ticketService.asignar(eq(15L), any(), any(), any()))
-                .thenThrow(new AccionNoPermitidaException("Solo un técnico o un administrador pueden asignar tickets."));
-
+    void asignarComoUsuarioResponde403SinLlegarAlServicio() throws Exception {
+        // O-06: el @PreAuthorize del controlador corta la petición antes de llamar al servicio.
         mvc.perform(patch("/api/v1/tickets/15/asignacion").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tecnicoId\":3}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("No tienes permiso para realizar esta acción."));
+
+        verifyNoInteractions(ticketService);
     }
 
     @Test
@@ -405,6 +415,72 @@ class TicketControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(ticketService, never()).asignar(any(), any(), any(), any());
+    }
+
+    // ---------- O-06: @PreAuthorize en cada endpoint ----------
+
+    @Test
+    @WithMockCustomUser(id = 1, rol = Rol.ADMIN)
+    void elAdminCambiaLaPrioridad() throws Exception {
+        when(ticketService.cambiarPrioridad(eq(15L), any(CambiarPrioridadRequest.class), eq(Rol.ADMIN)))
+                .thenReturn(ticketEn(EstadoTicket.ABIERTO));
+
+        mvc.perform(patch("/api/v1/tickets/15/prioridad").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prioridad\":\"BAJA\"}"))
+                .andExpect(status().isOk());
+
+        verify(ticketService).cambiarPrioridad(eq(15L), any(CambiarPrioridadRequest.class), eq(Rol.ADMIN));
+    }
+
+    @Test
+    @WithMockCustomUser(id = 3, rol = Rol.TECNICO)
+    void cambiarPrioridadComoTecnicoResponde403SinLlegarAlServicio() throws Exception {
+        mvc.perform(patch("/api/v1/tickets/15/prioridad").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prioridad\":\"BAJA\"}"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(ticketService);
+    }
+
+    @Test
+    void cambiarPrioridadComoUsuarioResponde403SinLlegarAlServicio() throws Exception {
+        mvc.perform(patch("/api/v1/tickets/15/prioridad").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prioridad\":\"BAJA\"}"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(ticketService);
+    }
+
+    /**
+     * Un usuario autenticado con un rol que no es USUARIO, TECNICO ni ADMIN recibe 403 en
+     * todos los endpoints. Si alguno se queda sin @PreAuthorize, esta prueba falla.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endpointsDeTickets")
+    @WithMockUser(roles = "INVITADO")
+    void unRolDesconocidoRecibe403EnCadaEndpoint(String nombre, MockHttpServletRequestBuilder peticion)
+            throws Exception {
+        mvc.perform(peticion)
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        verifyNoInteractions(ticketService);
+    }
+
+    static Stream<Arguments> endpointsDeTickets() {
+        return Stream.of(
+                Arguments.of("POST /tickets",
+                        post("/api/v1/tickets").contentType(MediaType.APPLICATION_JSON).content(JSON_VALIDO)),
+                Arguments.of("GET /tickets", get("/api/v1/tickets")),
+                Arguments.of("GET /tickets/{id}", get("/api/v1/tickets/15")),
+                Arguments.of("PATCH /tickets/{id}/estado",
+                        patch("/api/v1/tickets/15/estado").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"estado\":\"EN_PROCESO\"}")),
+                Arguments.of("PATCH /tickets/{id}/asignacion",
+                        patch("/api/v1/tickets/15/asignacion")),
+                Arguments.of("PATCH /tickets/{id}/prioridad",
+                        patch("/api/v1/tickets/15/prioridad").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"prioridad\":\"BAJA\"}")));
     }
 
     private static TicketResponse ticketEn(EstadoTicket estado) {
