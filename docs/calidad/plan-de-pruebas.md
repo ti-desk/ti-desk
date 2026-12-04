@@ -8,7 +8,7 @@
 | Responsable      | Brenda (QA)                            |
 | Respaldo         | Yahir                                  |
 | Hito             | Release v0.5.0 (semana 8, parcial)     |
-| Versión / fecha | 1.1.2 · 20/Noviembre/2026                |
+| Versión / fecha | 1.1.3 · 29/Noviembre/2026                |
 | Estado           | Aprobado (PR #9 y #30)                |
 
 ---
@@ -109,8 +109,8 @@ Se sigue la pirámide: muchas pruebas rápidas abajo y pocas costosas arriba.
 | :--- | :---------------------------- | :-------------------------------------------- | :-------------------- | :---------------------------------------------------------------------------------------------- |
 | QG-1 | Compilación y pruebas        | 100 % en verde                                | Alguna falla          | Activo                                                                                          |
 | QG-2 | Cobertura de líneas (JaCoCo) | ≥ 60 % parcial; ≥ 80 % en servicios (final) | Por debajo del umbral | Activo al 60 %                                                                                  |
-| QG-3 | Análisis estático           | Sin bloqueantes ni críticos                  | Hay incidencias       | Herramienta decidida (SpotBugs + Checkstyle, ADR-004); pendiente de configurar en`pom.xml` y CI |
-| QG-4 | Dependencias e imagen         | Sin vulnerabilidades críticas/altas          | Se detecta alguna     | En curso (Dependabot, escaneo de secretos, Trivy)                                               |
+| QG-3 | Análisis estático           | Sin bloqueantes ni críticos                  | Hay incidencias       | Activo desde el PR #43: SpotBugs y Checkstyle corren en `mvn -B verify` (local y CI) y rompen el build |
+| QG-4 | Dependencias e imagen         | Sin vulnerabilidades críticas/altas          | Se detecta alguna     | En curso: Dependabot activo; escaneo de imagen con Trivy en el Sprint 4                         |
 | QG-5 | Revisión de código          | ≥ 1 aprobación de otro integrante           | Sin aprobación       | Activo (rama protegida)                                                                         |
 
 ---
@@ -346,3 +346,4 @@ Al cierre de cada sprint, Brenda entrega un reporte breve con:
 | 1.1      | 23/10/2026 | Brenda | Cruce con el backlog v1.1 y la matriz de trazabilidad: se agregan CP-049 a CP-057 y un caso por confirmar (HU-04, activo en BAJA); se corrige la redacción de CP-002, CP-025, CP-035 y CP-037; JaCoCo 0.8.15; QG-3 con SpotBugs y Checkstyle (ADR-004); nueva sección 7.7 |
 | 1.1.1    | 16/11/2026 | Brenda | Corrección del encabezado (tickets TID-07 y TID-15, estado Aprobado) y versión de JaCoCo 0.8.16 (Dependabot, PR #42); sin cambios de contenido |
 | 1.1.2    | 20/11/2026 | Brenda | CP-025: el resultado esperado se ajusta a la implementación de RF-08 (PR #69): 404 si el ticket es de otro técnico (oculto para el rol, regla 7.3 del anteproyecto) y 403 si no tiene técnico |
+| 1.1.3    | 29/11/2026 | Brenda | Estado de los quality gates: QG-3 activo desde el PR #43 (SpotBugs y Checkstyle en el build) y QG-4 con Dependabot activo y Trivy pendiente para el Sprint 4; sin cambios en los casos de prueba |
