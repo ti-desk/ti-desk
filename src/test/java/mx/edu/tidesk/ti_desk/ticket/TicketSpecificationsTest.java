@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 /**
  * RF-05 con PostgreSQL real: visibilidad por rol, filtros y ausencia de N+1.
@@ -27,7 +28,11 @@ import org.springframework.data.domain.Pageable;
  */
 class TicketSpecificationsTest extends IntegracionBaseTest {
 
-    private static final Pageable TODO = PageRequest.of(0, 100);
+    /**
+     * Los más nuevos primero: la base se comparte con otras pruebas de integración, así que
+     * los tickets que crea cada prueba deben caer en la primera página sin importar cuántos haya.
+     */
+    private static final Pageable TODO = PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "id"));
 
     @Autowired
     TicketService servicio;
