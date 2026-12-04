@@ -269,12 +269,7 @@
 								<exclude>**/dto/**</exclude>
 								<!-- NUEVO: la clase de arranque no cuenta para la cobertura -->
 								<exclude>**/*Application.class</exclude>
-								    <!-- Entidades JPA sin pruebas todavía: se quitan cuando entre la lógica de su módulo (acción A-02). Usuario ya no se excluye. -->
-    								<exclude>**/ticket/Ticket.class</exclude>
-    								<exclude>**/ticket/HistorialEstado.class</exclude>
-   									<exclude>**/activo/Activo.class</exclude>
-    								<exclude>**/sla/PoliticaSla.class</exclude>
-    								<exclude>**/comentario/Comentario.class</exclude>
+								<!-- Las entidades JPA ya no se excluyen: todas tienen lógica probada (acción B-01 de QA). -->
 							</excludes>
 						</configuration>
 					</execution>
