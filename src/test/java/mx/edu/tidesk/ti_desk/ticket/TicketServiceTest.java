@@ -73,7 +73,7 @@ class TicketServiceTest {
         Clock reloj = Clock.fixed(AHORA, ZoneOffset.UTC);
         servicio = new TicketService(tickets, usuarios, activos,
                 new CalculadoraSla(reloj, politicas), generadorFolio,
-                new MaquinaEstadosTicket(historial, reloj), comentarios, historial, reloj);
+                new MaquinaEstadosTicket(historial, reloj, evento -> { }), comentarios, historial, reloj);
 
         solicitante = new Usuario();
         solicitante.setId(7L);
