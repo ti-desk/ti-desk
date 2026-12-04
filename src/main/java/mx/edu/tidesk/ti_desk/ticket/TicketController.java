@@ -79,7 +79,8 @@ public class TicketController {
     @Operation(summary = "Crear ticket (RF-04)",
             description = "Cualquier usuario autenticado crea un ticket. Se genera el folio "
                     + "TID-AAAA-NNNNN, el estado inicial es ABIERTO y la fecha límite del SLA "
-                    + "se calcula con la prioridad. El activo es opcional.")
+                    + "se calcula con la prioridad. El activo es opcional y no puede estar "
+                    + "dado de baja.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Ticket creado",
                 headers = @Header(name = "Location", description = "URL del ticket creado")),
@@ -87,6 +88,9 @@ public class TicketController {
                 content = @Content(mediaType = PROBLEMA,
                         schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "El activo indicado no existe",
+                content = @Content(mediaType = PROBLEMA,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "409", description = "El activo indicado está dado de baja",
                 content = @Content(mediaType = PROBLEMA,
                         schema = @Schema(implementation = ProblemDetail.class)))
     })

@@ -3,7 +3,11 @@ package mx.edu.tidesk.ti_desk.ticket;
 import java.time.Clock;
 import java.time.Instant;
 
+import mx.edu.tidesk.ti_desk.ticket.evento.ParticipanteTicket;
+import mx.edu.tidesk.ti_desk.ticket.evento.TicketAsignadoEvent;
+import mx.edu.tidesk.ti_desk.ticket.evento.TicketEstadoCambiadoEvent;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,16 +15,23 @@ import org.springframework.stereotype.Component;
  * actualiza las fechas del ticket y deja el cambio en historial_estado.
  * La usan el cambio de estado y la asignación (RF-06), para que ambos
  * sigan las mismas reglas.
+ *
+ * <p>Sprint 4: después de cada cambio de estado y de cada asignación publica un evento de
+ * aplicación ({@link TicketEstadoCambiadoEvent}, {@link TicketAsignadoEvent}) para que el
+ * módulo de notificaciones (RF-12) los escuche sin acoplarse al de tickets.
  */
 @Component
 public class MaquinaEstadosTicket {
 
     private final HistorialEstadoRepository historial;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
-    public MaquinaEstadosTicket(HistorialEstadoRepository historial, Clock clock) {
+    public MaquinaEstadosTicket(HistorialEstadoRepository historial, Clock clock,
+                                ApplicationEventPublisher eventos) {
         this.historial = historial;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /**
@@ -50,6 +61,14 @@ public class MaquinaEstadosTicket {
             }
         }
         registrar(ticket, actual, nuevo, autor, motivo, ahora);
+
+        eventos.publishEvent(new TicketEstadoCambiadoEvent(ticket.getId(), ticket.getFolio(),
+                ticket.getTitulo(), actual, nuevo, motivo, idDe(autor),
+                ParticipanteTicket.desde(ticket.getSolicitante()),
+                ParticipanteTicket.desde(ticket.getTecnico()), ahora));
+        if (nuevo == EstadoTicket.ASIGNADO) {
+            publicarAsignacion(ticket, false, autor, motivo, ahora);
+        }
     }
 
     /**
@@ -64,7 +83,9 @@ public class MaquinaEstadosTicket {
      * así que el renglón del historial repite el estado y explica el motivo.
      */
     public void registrarReasignacion(Ticket ticket, Usuario autor, String motivo) {
-        registrar(ticket, ticket.getEstado(), ticket.getEstado(), autor, motivo, Instant.now(clock));
+        Instant ahora = Instant.now(clock);
+        registrar(ticket, ticket.getEstado(), ticket.getEstado(), autor, motivo, ahora);
+        publicarAsignacion(ticket, true, autor, motivo, ahora);
     }
 
     static void validar(EstadoTicket actual, EstadoTicket nuevo) {
@@ -80,6 +101,18 @@ public class MaquinaEstadosTicket {
             throw new TransicionNoPermitidaException(actual, nuevo,
                     "Desde " + actual + " solo se puede pasar a " + actual.siguientes());
         }
+    }
+
+    private void publicarAsignacion(Ticket ticket, boolean reasignacion, Usuario autor,
+                                    String motivo, Instant fecha) {
+        eventos.publishEvent(new TicketAsignadoEvent(ticket.getId(), ticket.getFolio(),
+                ticket.getTitulo(), ticket.getPrioridad(), ticket.getFechaLimiteSla(),
+                ParticipanteTicket.desde(ticket.getTecnico()), reasignacion, motivo,
+                idDe(autor), fecha));
+    }
+
+    private static Long idDe(Usuario usuario) {
+        return usuario != null ? usuario.getId() : null;
     }
 
     private void registrar(Ticket ticket, EstadoTicket anterior, EstadoTicket nuevo,
