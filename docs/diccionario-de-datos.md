@@ -1,4 +1,4 @@
-# Diccionario de datos — TI-Desk (V1 a V4)
+# Diccionario de datos — TI-Desk (V1 a V5)
 
 Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se presentan en America/Mexico_City.
 
@@ -54,7 +54,8 @@ Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se pres
 | sla_en_riesgo | BOOLEAN | No | ≥ 80 % del tiempo consumido |
 | version | BIGINT | No | @Version, bloqueo optimista |
 
-Índices: (estado, prioridad), tecnico_id, fecha_limite_sla, solicitante_id, activo_id.
+Índices: (estado, prioridad), tecnico_id, fecha_limite_sla, solicitante_id, activo_id y creado_en
+(`ix_ticket_creado_en`, desde V5: lo usan las consultas de indicadores del dashboard, RF-15).
 
 ## comentario
 | Columna | Tipo | Nulo | Descripción |
@@ -98,6 +99,7 @@ Responsable: Ulises. Todas las fechas se guardan en `timestamptz` (UTC); se pres
 | `db/migration/V2__indices.sql` | Índices de ticket, comentario, historial y activo | Siempre |
 | `db/migration/V3__datos_semilla_sla.sql` | Políticas de SLA por prioridad | Siempre |
 | `db/migration/V4__agregar_tipo_servidor.sql` | Agrega SERVIDOR al `CHECK` de `activo.tipo` | Siempre |
+| `db/migration/V5__indice_ticket_creado_en.sql` | Índice `ix_ticket_creado_en` sobre `ticket(creado_en)` para los indicadores (RF-15) | Siempre |
 | `db/seed-dev/R__datos_semilla_usuarios.sql` | Un usuario demo por rol | Solo con el perfil `dev` |
 | `db/seed-dev/R__demo_tickets.sql` | Activos, tickets, comentarios e historial para la demo | Solo con el perfil `dev` |
 
