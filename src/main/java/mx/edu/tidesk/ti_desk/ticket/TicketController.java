@@ -27,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +42,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * API REST de tickets. Solo usa servicios, nunca repositorios.
  *
  * <p>Los errores se devuelven como {@code application/problem+json} (ProblemDetail).
+ *
+ * <p>Cada endpoint declara con {@code @PreAuthorize} qué roles pueden llamarlo (O-06). Las reglas
+ * finas (por ejemplo, quién puede hacer cada cambio de estado) siguen en TicketService.
  */
 @RestController
 @RequestMapping("/api/v1/tickets")
@@ -75,7 +79,8 @@ public class TicketController {
     @Operation(summary = "Crear ticket (RF-04)",
             description = "Cualquier usuario autenticado crea un ticket. Se genera el folio "
                     + "TID-AAAA-NNNNN, el estado inicial es ABIERTO y la fecha límite del SLA "
-                    + "se calcula con la prioridad. El activo es opcional.")
+                    + "se calcula con la prioridad. El activo es opcional y no puede estar "
+                    + "dado de baja.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Ticket creado",
                 headers = @Header(name = "Location", description = "URL del ticket creado")),
@@ -84,9 +89,13 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "El activo indicado no existe",
                 content = @Content(mediaType = PROBLEMA,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "409", description = "El activo indicado está dado de baja",
+                content = @Content(mediaType = PROBLEMA,
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public ResponseEntity<TicketResponse> crear(@Valid @RequestBody CrearTicketRequest datos) {
         TicketResponse creado = ticketService.crear(datos, usuarioActual.id());
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -111,6 +120,7 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @GetMapping
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public PaginaResponse<TicketResponse> listar(
             @Parameter(description = "Filtrar por estado")
             @RequestParam(required = false) EstadoTicket estado,
@@ -147,6 +157,7 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public TicketDetalleResponse detalle(
             @Parameter(description = "Id del ticket") @PathVariable Long id) {
         return ticketService.detalle(id, usuarioActual.id(), usuarioActual.rol());
@@ -179,6 +190,7 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PatchMapping("/{id}/estado")
+    @PreAuthorize("hasAnyRole('USUARIO', 'TECNICO', 'ADMIN')")
     public TicketResponse cambiarEstado(
             @Parameter(description = "Id del ticket") @PathVariable Long id,
             @Valid @RequestBody CambiarEstadoRequest datos) {
@@ -210,6 +222,7 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PatchMapping("/{id}/asignacion")
+    @PreAuthorize("hasAnyRole('TECNICO', 'ADMIN')")
     public TicketResponse asignar(
             @Parameter(description = "Id del ticket") @PathVariable Long id,
             @Valid @RequestBody(required = false) AsignarTicketRequest datos) {
@@ -239,6 +252,7 @@ public class TicketController {
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PatchMapping("/{id}/prioridad")
+    @PreAuthorize("hasRole('ADMIN')")
     public TicketResponse cambiarPrioridad(
             @Parameter(description = "Id del ticket") @PathVariable Long id,
             @Valid @RequestBody CambiarPrioridadRequest datos) {
