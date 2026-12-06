@@ -3,7 +3,7 @@
 [![Build & Test CI](https://github.com/ti-desk/ti-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/ti-desk/ti-desk/actions/workflows/ci.yml)
 [![JaCoCo Quality Gate](https://img.shields.io/badge/JaCoCo%20Coverage-%E2%89%A5%2060%25-brightgreen)](https://github.com/ti-desk/ti-desk)
 [![Java Version](https://img.shields.io/badge/Java-21%20LTS-blue)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-green)](https://spring.io/projects/spring-boot)
 [![Database](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/License-Academic-orange)]()
 
@@ -27,12 +27,12 @@
 
 ## 🚀 Stack Tecnológico
 
-- **Lenguaje & Framework:** Java 21 LTS, Spring Boot 3.x (Spring Web, Spring Security, Spring Data JPA).
-- **Base de Datos:** PostgreSQL 16 con migraciones automatizadas vía **Flyway**.
-- **Contenerización & Entorno Local:** Docker & Docker Compose (PostgreSQL 16, Mailpit SMTP).
-- **Integración Continua (CI):** GitHub Actions (`ci.yml` ejecutado en runners de Ubuntu).
-- **Calidad de Código & Testing:** JUnit 5, Mockito, **JaCoCo 0.8.12** (Quality Gate obligatorio al 60% de cobertura).
-- **Herramientas de Soporte:** Mailpit (servidor SMTP simulado para envío de correos).
+- **Lenguaje & Framework:** Java 21 LTS, Spring Boot 4.1.2 (Spring Web, Spring Security, Spring Data JPA).
+- **Base de Datos:** PostgreSQL 16 con migraciones automatizadas vía **Flyway** (incluye inicialización de base analítica `tidesk_dw`).
+- **Contenerización & Entorno Local:** Docker & Docker Compose (API Spring Boot, PostgreSQL 16, Mailpit SMTP).
+- **Integración Continua (CI):** GitHub Actions (`ci.yml` ejecutado en runners de Ubuntu + escaneo de vulnerabilidades con **Trivy**).
+- **Calidad de Código & Testing:** JUnit 5, Mockito, Testcontainers, Checkstyle, SpotBugs y **JaCoCo 0.8.16** (Quality Gate obligatorio al 60% de cobertura).
+- **Herramientas de Soporte:** Mailpit (servidor SMTP simulado para pruebas de correo).
 
 ---
 
@@ -40,80 +40,44 @@
 
 ### Requisitos Previos
 Asegúrate de tener instalados los siguientes componentes en tu máquina local:
-- **JDK 21** o superior (Eclipse Temurin recomendado).
-- **Apache Maven 3.8+** (o el wrapper `./mvnw` incluido).
-- **Docker** & **Docker Desktop / Engine** activo.
+- **JDK 21** o superior (Eclipse Temurin recomendado, solo si ejecutarás fuera de Docker).
+- **Maven Wrapper (`./mvnw`)** incluido en el repositorio (no requiere instalar Maven globalmente).
+- **Docker** & **Docker Compose** activo.
 - **Git**.
 
 ### 1. Clonar el Repositorio
 ```bash
-git clone https://github.com/ti-desk/ti-desk.git
+git clone [https://github.com/ti-desk/ti-desk.git](https://github.com/ti-desk/ti-desk.git)
 cd ti-desk
 ```
 
-### 2. Levantar Servicios de Soporte (Base de Datos y Mailpit)
-Ejecuta Docker Compose para inicializar el contenedor de PostgreSQL 16 y el servidor SMTP Mailpit:
+### 2. Levantar la Infraestructura con Docker Compose
+Inicia la base de datos PostgreSQL 16 (`tidesk` y `tidesk_dw`), Mailpit y la API en contenedores:
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
-*Verifica que los servicios estén activos:*
-- **PostgreSQL 16:** `localhost:5432` (BD: `tidesk_db`, Usuario: `postgres`, Password: `postgres`)
-- **Mailpit Web UI:** `http://localhost:8025`
 
-### 3. Compilar, Probar y Verificar Quality Gate Local
-Ejecuta la fase de verificación completa de Maven para correr las pruebas unitarias y evaluar el umbral de cobertura de JaCoCo:
+Verifica que los contenedores estén activos y saludables:
 ```bash
-mvn clean verify
+docker compose ps
 ```
-Si la cobertura de líneas es igual o superior al **60%**, obtendrás la confirmación **`BUILD SUCCESS`** y el reporte detallado se generará en:
-`target/site/jacoco/index.html`
 
-### 4. Ejecutar la Aplicación en Local
+### 3. Ejecución Local en Modo Desarrollo (Opcional)
+Si deseas levantar únicamente PostgreSQL y Mailpit en Docker y correr Spring Boot desde tu consola:
 ```bash
-mvn spring-boot:run
+docker compose up -d postgres mailpit
+./mvnw spring-boot:run
 ```
-La API estará disponible en `http://localhost:8080`.
+*(La configuración por defecto utiliza `POSTGRES_USER=postgres` y `POSTGRES_PASSWORD=postgres` en el puerto `5432`, alineada con `application.yml`).*
 
----
+### 4. Puntos de Acceso del Entorno Local
+- **API Base:** `http://localhost:8080`
+- **Documentación Interactiva (Swagger UI):** `http://localhost:8080/swagger-ui.html`
+- **Bandeja de Correos Simulados (Mailpit):** `http://localhost:8025`
+- **PostgreSQL:** `localhost:5432` (Bases: `tidesk` / `tidesk_dw`, Usuario: `postgres`, Contraseña: `postgres`)
 
-## 📐 Estrategia de Trabajo y Gobernanza Git
-
-Para garantizar la estabilidad del código en todo momento, el equipo trabaja bajo el modelo **Trunk-Based Development** adaptado a un monorepo protegido:
-
-### Reglas para Pull Requests (PR):
-1. **Ramas derivadas de `main`:** Nombradas siguiendo el patrón `feature/TID-XX-descripcion-corta` o `fix/TID-XX-descripcion-corta`.
-2. **Conventional Commits:** Todos los commits deben llevar prefijos estandarizados:
-   - `feat(TID-XX): ...` -> Nuevas funcionalidades.
-   - `fix(TID-XX): ...` -> Corrección de errores.
-   - `test(TID-XX): ...` -> Pruebas unitarias o de integración.
-   - `ci(TID-XX): ...` -> Ajustes en GitHub Actions, Docker o JaCoCo.
-   - `docs(TID-XX): ...` -> Documentación del repositorio.
-3. **Revisiones Obligatorias por Dominio:**
-   - **Pipeline / Docker / CI:** Revisor obligatorio `@Yahir`
-   - **Seguridad / JWT:** Revisor obligatorio `@Sashi`
-   - **Base de Datos / Flyway:** Revisor obligatorio `@Ulises`
-   - **Negocio / Servicios:** Revisor obligatorio `@Brenda` (QA)
-4. **Prohibición de Self-Merge:** Ningún desarrollador puede aprobar o integrar su propio Pull Request a `main`.
-
----
-
-## 📊 Integración Continua y Quality Gates
-
-El workflow de CI en GitHub Actions se activa automáticamente ante cada `push` o `pull_request` enviado a la rama `main`:
-
-```mermaid
-graph TD
-    A[Push / Pull Request] --> B[GitHub Actions Runner: Ubuntu-latest]
-    B --> C[Servicio PostgreSQL 16 Efímero]
-    C --> D[Instalación Temurin JDK 21]
-    D --> E[Ejecución 'mvn clean verify']
-    E --> F[Pruebas Unitarias JUnit 5]
-    F --> G{JaCoCo Check >= 60%}
-    G -- Sí --> H[BUILD SUCCESS / Merge Permitido]
-    G -- No --> I[BUILD FAILURE / PR Bloqueado]
+### 5. Ejecutar Pruebas y Quality Gates en Local
+Para ejecutar las pruebas unitarias, integración con Testcontainers, Checkstyle, SpotBugs y generar el reporte de cobertura JaCoCo:
+```bash
+./mvnw -B verify
 ```
-
----
-
-## 📄 Licencia y Propiedad
-Proyecto desarrollado para el proyecto integrador del programa académico de la licenciatura en Informatica en la Universidad del Istmo (UNISTMO). Todos los derechos reservados © 2026 **TI-Desk Team**.

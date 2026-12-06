@@ -1,37 +1,26 @@
-# ==========================================
-# ETAPA 1: Construcción de la aplicación (Build)
-# ==========================================
-FROM eclipse-temurin:21-jdk AS builder
+# Etapa 1: Compilación con Maven Wrapper y Java 21
+FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 
-# Copiar los archivos de configuración de Maven y las dependencias para aprovechar el caché
-COPY .mvn/ .mvn
+COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
+RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
 
-# Descargar las dependencias (permite compilar offline en ejecuciones posteriores si no cambian)
-RUN ./mvnw dependency:go-offline -B
+COPY src/ src/
+RUN ./mvnw -B clean package -DskipTests
 
-# Copiar el código fuente del proyecto
-COPY src/ ./src/
-
-# Compilar y empaquetar la aplicación omitiendo las pruebas unitarias (el CI ya las valida en GitHub Actions)
-RUN ./mvnw clean package -DskipTests
-
-# ==========================================
-# ETAPA 2: Imagen ligera de ejecución (Runtime)
-# ==========================================
+# Etapa 2: Imagen de ejecución limpia con jar fijo y usuario sin privilegios
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-# Crear un usuario no privilegiado por seguridad (Buenas prácticas SRE)
-RUN useradd -ms /bin/bash tidesk && chown -R tidesk:tidesk /app
-USER tidesk
+ENV TZ=America/Mexico_City
 
-# Copiar el archivo JAR empaquetado desde la etapa de construcción
-COPY --from=builder /app/target/ti-desk-0.0.1-SNAPSHOT.jar app.jar
+RUN groupadd --system --gid 1001 appgroup && \
+    useradd --system --uid 1001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
 
-# Exponer el puerto en el que corre Spring Boot (por defecto 8080)
+COPY --from=build --chown=appuser:appgroup /app/target/ti-desk-0.0.1-SNAPSHOT.jar app.jar
+
+USER appuser
 EXPOSE 8080
 
-# Comando por defecto para ejecutar la aplicación
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-jar", "/app/app.jar"]
