@@ -30,9 +30,9 @@
 - **Lenguaje & Framework:** Java 21 LTS, Spring Boot 4.1.2 (Spring Web, Spring Security, Spring Data JPA).
 - **Base de Datos:** PostgreSQL 16 con migraciones automatizadas vía **Flyway** (incluye inicialización de base analítica `tidesk_dw`).
 - **Contenerización & Entorno Local:** Docker & Docker Compose (API Spring Boot, PostgreSQL 16, Mailpit SMTP).
-- **Integración Continua (CI):** GitHub Actions (`ci.yml` ejecutado en runners de Ubuntu).
-- **Calidad de Código & Testing:** JUnit 5, Mockito, Testcontainers, **JaCoCo 0.8.16** (Quality Gate obligatorio al 60% de cobertura).
-- **Herramientas de Soporte:** Mailpit (servidor SMTP simulado para envío de correos).
+- **Integración Continua (CI):** GitHub Actions (`ci.yml` ejecutado en runners de Ubuntu + escaneo de vulnerabilidades con **Trivy**).
+- **Calidad de Código & Testing:** JUnit 5, Mockito, Testcontainers, Checkstyle, SpotBugs y **JaCoCo 0.8.16** (Quality Gate obligatorio al 60% de cobertura).
+- **Herramientas de Soporte:** Mailpit (servidor SMTP simulado para pruebas de correo).
 
 ---
 
@@ -42,10 +42,10 @@
 Asegúrate de tener instalados los siguientes componentes en tu máquina local:
 - **JDK 21** o superior (Eclipse Temurin recomendado, solo si ejecutarás fuera de Docker).
 - **Maven Wrapper (`./mvnw`)** incluido en el repositorio (no requiere instalar Maven globalmente).
-- **Docker** & **Docker Desktop / Engine** activo.
+- **Docker** & **Docker Compose** activo.
 - **Git**.
 
 ### 1. Clonar el Repositorio
 ```bash
-git clone [https://github.com/ti-desk/ti-desk.git](https://github.com/ti-desk/ti-desk.git)
+git clone https://github.com/ti-desk/ti-desk.git
 cd ti-desk
