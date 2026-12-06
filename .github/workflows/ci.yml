@@ -27,6 +27,30 @@ jobs:
       - name: Compilar, probar y verificar Calidad (Testcontainers, Checkstyle, SpotBugs, JaCoCo)
         run: ./mvnw -B verify
 
+      - name: Escaneo de vulnerabilidades en dependencias (Trivy FS)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Construir imagen Docker para escaneo
+        run: docker build -t ti-desk:ci .
+
+      - name: Escaneo de vulnerabilidades en imagen Docker (Trivy Image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'ti-desk:ci'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
       - name: Publicar reportes de calidad y cobertura
         if: always()
         uses: actions/upload-artifact@v4
