@@ -47,5 +47,37 @@ Asegúrate de tener instalados los siguientes componentes en tu máquina local:
 
 ### 1. Clonar el Repositorio
 ```bash
-git clone https://github.com/ti-desk/ti-desk.git
+git clone [https://github.com/ti-desk/ti-desk.git](https://github.com/ti-desk/ti-desk.git)
 cd ti-desk
+```
+
+### 2. Levantar la Infraestructura con Docker Compose
+Inicia la base de datos PostgreSQL 16 (`tidesk` y `tidesk_dw`), Mailpit y la API en contenedores:
+```bash
+docker compose up -d --build
+```
+
+Verifica que los contenedores estén activos y saludables:
+```bash
+docker compose ps
+```
+
+### 3. Ejecución Local en Modo Desarrollo (Opcional)
+Si deseas levantar únicamente PostgreSQL y Mailpit en Docker y correr Spring Boot desde tu consola:
+```bash
+docker compose up -d postgres mailpit
+./mvnw spring-boot:run
+```
+*(La configuración por defecto utiliza `POSTGRES_USER=postgres` y `POSTGRES_PASSWORD=postgres` en el puerto `5432`, alineada con `application.yml`).*
+
+### 4. Puntos de Acceso del Entorno Local
+- **API Base:** `http://localhost:8080`
+- **Documentación Interactiva (Swagger UI):** `http://localhost:8080/swagger-ui.html`
+- **Bandeja de Correos Simulados (Mailpit):** `http://localhost:8025`
+- **PostgreSQL:** `localhost:5432` (Bases: `tidesk` / `tidesk_dw`, Usuario: `postgres`, Contraseña: `postgres`)
+
+### 5. Ejecutar Pruebas y Quality Gates en Local
+Para ejecutar las pruebas unitarias, integración con Testcontainers, Checkstyle, SpotBugs y generar el reporte de cobertura JaCoCo:
+```bash
+./mvnw -B verify
+```
