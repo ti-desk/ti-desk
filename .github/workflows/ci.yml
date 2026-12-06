@@ -28,7 +28,7 @@ jobs:
         run: ./mvnw -B verify
 
       - name: Escaneo de vulnerabilidades en dependencias (Trivy FS)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -42,7 +42,7 @@ jobs:
         run: docker build -t ti-desk:ci .
 
       - name: Escaneo de vulnerabilidades en imagen Docker (Trivy Image)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           image-ref: 'ti-desk:ci'
           format: 'table'
