@@ -7,6 +7,7 @@ import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,4 +56,13 @@ public class ActivoController {
                 .toUri();
         return ResponseEntity.created(ubicacion).body(creado);
     }
+
+        /** Baja lógica de un activo (cambia estado a INACTIVO). 404 si no existe. Solo ADMIN. */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> darDeBaja(@PathVariable Long id) {
+        activoService.darDeBaja(id);
+        return ResponseEntity.noContent().build(); // Devuelve 204 No Content
+    }
+
 }

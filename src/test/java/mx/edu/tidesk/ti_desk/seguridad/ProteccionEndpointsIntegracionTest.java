@@ -51,7 +51,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/tickets/{ticketId}/comentarios",
             "GET /api/v1/activos",
             "GET /api/v1/activos/{id}",
-            "POST /api/v1/activos");
+            "POST /api/v1/activos",
+            "DELETE /api/v1/activos/{id}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

@@ -82,4 +82,16 @@ public class ActivoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el activo con id " + id));
     }
+
+        /**
+     * Da de baja lógica a un activo (lo marca como INACTIVO).
+     * @throws RecursoNoEncontradoException si el activo no existe (404)
+     */
+    @Transactional
+    public void darDeBaja(Long id) {
+        Activo activo = buscar(id);
+        activo.setEstado(EstadoActivo.BAJA);
+        activos.save(activo);
+    }
+
 }
