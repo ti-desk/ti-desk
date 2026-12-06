@@ -2,6 +2,7 @@ package mx.edu.tidesk.ti_desk.sla;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,10 +16,14 @@ import java.util.EnumSet;
 import java.util.List;
 
 import mx.edu.tidesk.ti_desk.ticket.EstadoTicket;
+import mx.edu.tidesk.ti_desk.ticket.Prioridad;
 import mx.edu.tidesk.ti_desk.ticket.Ticket;
 import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
+import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -32,6 +37,7 @@ class RevisorSlaJobTest {
     private static final Duration PLAZO = Duration.ofHours(48);
 
     private TicketRepository tickets;
+    private ApplicationEventPublisher eventos;
     private RevisorSlaJob revisor;
 
     @BeforeEach
@@ -39,7 +45,8 @@ class RevisorSlaJobTest {
         tickets = mock(TicketRepository.class);
         CalculadoraSla calculadora = new CalculadoraSla(
                 Clock.fixed(AHORA, ZoneOffset.UTC), mock(PoliticaSlaRepository.class));
-        revisor = new RevisorSlaJob(tickets, calculadora);
+        eventos = mock(ApplicationEventPublisher.class);
+        revisor = new RevisorSlaJob(tickets, calculadora, eventos);
     }
 
     @Test
@@ -133,6 +140,62 @@ class RevisorSlaJobTest {
     }
 
     @Test
+    void publicaElEventoDeSlaVencidoConLosDatosDeContacto() {
+        Ticket ticket = ticketCreadoHace(Duration.ofHours(49));
+        ticket.setTitulo("Proyector sin imagen");
+        ticket.setPrioridad(Prioridad.ALTA);
+        ticket.setSolicitante(usuario(1L, "Ana", "ana@unistmo.edu.mx"));
+        ticket.setTecnico(usuario(2L, "Luis", "luis@unistmo.edu.mx"));
+        pendientes(ticket);
+
+        revisor.revisarTickets();
+
+        ArgumentCaptor<TicketSlaVencidoEvent> captor =
+                ArgumentCaptor.forClass(TicketSlaVencidoEvent.class);
+        verify(eventos).publishEvent(captor.capture());
+        TicketSlaVencidoEvent evento = captor.getValue();
+        assertThat(evento.folio()).isEqualTo("TID-2026-00010");
+        assertThat(evento.prioridad()).isEqualTo(Prioridad.ALTA);
+        assertThat(evento.fechaLimiteSla()).isEqualTo(ticket.getFechaLimiteSla());
+        assertThat(evento.tecnico().email()).isEqualTo("luis@unistmo.edu.mx");
+        assertThat(evento.solicitante().email()).isEqualTo("ana@unistmo.edu.mx");
+    }
+
+    @Test
+    void noPublicaEventoSiElTicketSoloQuedoEnRiesgo() {
+        pendientes(ticketCreadoHace(Duration.ofHours(38).plusMinutes(24)));
+
+        revisor.revisarTickets();
+
+        verify(eventos, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void noPublicaEventoSiNoSePudoGuardarElTicket() {
+        Ticket ticket = ticketCreadoHace(Duration.ofHours(49));
+        pendientes(ticket);
+        when(tickets.saveAndFlush(ticket))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Ticket.class, 10L));
+
+        revisor.revisarTickets();
+
+        verify(eventos, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void siFallaLaPublicacionElJobSigueConLosDemasTickets() {
+        Ticket primero = ticketCreadoHace(Duration.ofHours(49));
+        Ticket segundo = ticketCreadoHace(Duration.ofHours(50));
+        pendientes(primero, segundo);
+        doThrow(new IllegalStateException("sin listener")).when(eventos).publishEvent(any(Object.class));
+
+        int actualizados = revisor.revisarTickets();
+
+        assertThat(actualizados).isEqualTo(2);
+        assertThat(segundo.isSlaVencido()).isTrue();
+    }
+
+    @Test
     void soloPideLosTicketsConEstadoNoFinal() {
         pendientes();
 
@@ -152,6 +215,14 @@ class RevisorSlaJobTest {
 
     private void pendientes(Ticket... lista) {
         when(tickets.findPendientesDeRevisionSla(any())).thenReturn(List.of(lista));
+    }
+
+    private static Usuario usuario(Long id, String nombre, String email) {
+        Usuario usuario = new Usuario();
+        usuario.setId(id);
+        usuario.setNombre(nombre);
+        usuario.setEmail(email);
+        return usuario;
     }
 
     private static Ticket ticketCreadoHace(Duration antiguedad) {
