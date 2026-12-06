@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -63,6 +64,13 @@ public class ActivoController {
     public ResponseEntity<Void> darDeBaja(@PathVariable Long id) {
         activoService.darDeBaja(id);
         return ResponseEntity.noContent().build(); // Devuelve 204 No Content
+    }
+
+        /** Actualiza un activo existente. 404 si no existe. Solo ADMIN. */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ActivoResponse> actualizar(@PathVariable Long id, @Valid @RequestBody ActivoRequest datos) {
+        return ResponseEntity.ok(activoService.actualizar(id, datos));
     }
 
 }

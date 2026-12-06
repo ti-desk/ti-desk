@@ -43,6 +43,33 @@ public class ActivoService {
         return ActivoResponse.de(buscar(id));
     }
 
+        /**
+     * Actualiza un activo existente.
+     * @throws RecursoNoEncontradoException si el activo no existe (404)
+     * @throws RecursoDuplicadoException si la nueva etiqueta ya está en uso por otro activo (409)
+     */
+    @Transactional
+    public ActivoResponse actualizar(Long id, ActivoRequest datos) {
+        Activo activo = buscar(id);
+
+        // Validar que la nueva etiqueta no choque con la de OTRO activo
+        if (!activo.getEtiquetaInventario().equalsIgnoreCase(datos.etiquetaInventario().trim()) 
+            && activos.existsByEtiquetaInventarioIgnoreCase(datos.etiquetaInventario().trim())) {
+            throw new RecursoDuplicadoException("La etiqueta de inventario ya está registrada por otro activo.");
+        }
+
+        activo.setEtiquetaInventario(datos.etiquetaInventario().trim());
+        activo.setTipo(datos.tipo());
+        activo.setMarca(datos.marca());
+        activo.setModelo(datos.modelo());
+        activo.setNumeroSerie(datos.numeroSerie());
+        activo.setUbicacion(datos.ubicacion());
+        activo.setFechaAdquisicion(datos.fechaAdquisicion());
+        // No se toca el estado: la edición no permite cambiar a BAJA
+
+        return ActivoResponse.de(activos.save(activo));
+    }
+
     /**
      * Da de alta un activo. Siempre empieza en estado ACTIVO.
      * @throws RecursoNoEncontradoException si el responsable indicado no existe (404)

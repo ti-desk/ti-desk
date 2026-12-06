@@ -52,7 +52,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/activos",
             "GET /api/v1/activos/{id}",
             "POST /api/v1/activos",
-            "DELETE /api/v1/activos/{id}");
+            "DELETE /api/v1/activos/{id}",
+            "PUT /api/v1/activos/{id}"); // <-- NUEVA LÍNEA
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -132,7 +133,9 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("USUARIO", "GET /api/v1/activos"),
                 Arguments.of("USUARIO", "GET /api/v1/activos/{id}"),
                 Arguments.of("USUARIO", "POST /api/v1/activos"),
-                Arguments.of("TECNICO", "POST /api/v1/activos"));
+                Arguments.of("TECNICO", "POST /api/v1/activos"),
+                Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),   // <-- NUEVA
+                Arguments.of("TECNICO", "PUT /api/v1/activos/{id}"));  // <-- NUEVA
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -166,7 +169,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "GET /api/v1/activos", 200),
                 Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
                 Arguments.of("ADMIN", "POST /api/v1/activos", 201),
-                Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204));
+                Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204),
+                 Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200)); // <-- NUEVA
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -229,6 +233,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             case "POST" -> post(ruta, cuerpo, token);
             case "PATCH" -> patch(ruta, cuerpo, token);
             case "DELETE" -> delete(ruta, token);
+            case "PUT" -> put(ruta, cuerpo, token);
             default -> throw new IllegalArgumentException(metodo);
         };
     }
@@ -236,6 +241,11 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
     private static String cuerpoPara(String ruta) {
         if (ruta.endsWith("/auth/registro") || ruta.endsWith("/auth/login")) {
             return "{}";
+        }
+        
+        if (ruta.endsWith("/activos/{id}")) {
+            return "{\"etiquetaInventario\":\"TID-PRB-" + UUID.randomUUID().toString().substring(0, 8)
+                    + "\",\"tipo\":\"LAPTOP\"}";
         }
         if (ruta.endsWith("/usuarios/{id}")) {
             return "{\"rol\":\"TECNICO\"}";
