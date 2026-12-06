@@ -51,7 +51,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/tickets/{ticketId}/comentarios",
             "GET /api/v1/activos",
             "GET /api/v1/activos/{id}",
-            "POST /api/v1/activos");
+            "POST /api/v1/activos",
+            "DELETE /api/v1/activos/{id}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -164,7 +165,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("USUARIO", "GET /api/v1/tickets/{ticketId}/comentarios", 200),
                 Arguments.of("TECNICO", "GET /api/v1/activos", 200),
                 Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
-                Arguments.of("ADMIN", "POST /api/v1/activos", 201));
+                Arguments.of("ADMIN", "POST /api/v1/activos", 201),
+                Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -226,6 +228,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             case "GET" -> get(ruta, token);
             case "POST" -> post(ruta, cuerpo, token);
             case "PATCH" -> patch(ruta, cuerpo, token);
+            case "DELETE" -> delete(ruta, token);
             default -> throw new IllegalArgumentException(metodo);
         };
     }

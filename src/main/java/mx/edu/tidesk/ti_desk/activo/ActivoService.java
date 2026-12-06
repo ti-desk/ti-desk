@@ -4,6 +4,8 @@ import java.util.List;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+// IMPORTANTE: Agrega esta importación. Verifica que el paquete sea el correcto.
+import mx.edu.tidesk.ti_desk.comun.RecursoDuplicadoException; 
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.springframework.data.domain.Sort;
@@ -44,9 +46,18 @@ public class ActivoService {
     /**
      * Da de alta un activo. Siempre empieza en estado ACTIVO.
      * @throws RecursoNoEncontradoException si el responsable indicado no existe (404)
+     * @throws RecursoDuplicadoException si la etiqueta ya existe (409)
      */
     @Transactional
     public ActivoResponse crear(ActivoRequest datos) {
+        
+        // --- NUEVA VALIDACIÓN (Issue #106) ---
+        // Verificamos si la etiqueta ya existe (ignorando mayúsculas/minúsculas)
+        if (activos.existsByEtiquetaInventarioIgnoreCase(datos.etiquetaInventario().trim())) {
+            throw new RecursoDuplicadoException("La etiqueta de inventario ya está registrada.");
+        }
+        // -------------------------------------
+
         Activo activo = new Activo();
         activo.setEtiquetaInventario(datos.etiquetaInventario().trim());
         activo.setTipo(datos.tipo());
@@ -71,4 +82,16 @@ public class ActivoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el activo con id " + id));
     }
+
+        /**
+     * Da de baja lógica a un activo (lo marca como INACTIVO).
+     * @throws RecursoNoEncontradoException si el activo no existe (404)
+     */
+    @Transactional
+    public void darDeBaja(Long id) {
+        Activo activo = buscar(id);
+        activo.setEstado(EstadoActivo.BAJA);
+        activos.save(activo);
+    }
+
 }
