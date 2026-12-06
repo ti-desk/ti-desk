@@ -51,8 +51,14 @@ git clone [https://github.com/ti-desk/ti-desk.git](https://github.com/ti-desk/ti
 cd ti-desk
 ```
 
-### 2. Levantar la Infraestructura con Docker Compose
-Inicia la base de datos PostgreSQL 16 (`tidesk` y `tidesk_dw`), Mailpit y la API en contenedores:
+### 2. Configurar Variables de Entorno
+Copia la plantilla `.env.example` a `.env` antes de levantar los contenedores y define/verifica las variables obligatorias (`JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`):
+```bash
+cp .env.example .env
+```
+
+### 3. Levantar la Infraestructura con Docker Compose
+Inicia la base de datos PostgreSQL 16 (`tidesk` y `tidesk_dw`), el servidor SMTP Mailpit y la API en contenedores:
 ```bash
 docker compose up -d --build
 ```
@@ -62,21 +68,21 @@ Verifica que los contenedores estén activos y saludables:
 docker compose ps
 ```
 
-### 3. Ejecución Local en Modo Desarrollo (Opcional)
-Si deseas levantar únicamente PostgreSQL y Mailpit en Docker y correr Spring Boot desde tu consola:
+### 4. Ejecución Local en Modo Desarrollo (Opcional)
+Si deseas levantar únicamente PostgreSQL (`db`) y Mailpit (`mail`) en Docker y correr Spring Boot desde tu consola:
 ```bash
-docker compose up -d postgres mailpit
+docker compose up -d db mail
 ./mvnw spring-boot:run
 ```
-*(La configuración por defecto utiliza `POSTGRES_USER=postgres` y `POSTGRES_PASSWORD=postgres` en el puerto `5432`, alineada con `application.yml`).*
+*(Utiliza las credenciales definidas en `.env` y `docker-compose.yml`: Usuario `tidesk`, Contraseña `tidesk_secret`, Puerto `5432`).*
 
-### 4. Puntos de Acceso del Entorno Local
+### 5. Puntos de Acceso del Entorno Local
 - **API Base:** `http://localhost:8080`
 - **Documentación Interactiva (Swagger UI):** `http://localhost:8080/swagger-ui.html`
 - **Bandeja de Correos Simulados (Mailpit):** `http://localhost:8025`
-- **PostgreSQL:** `localhost:5432` (Bases: `tidesk` / `tidesk_dw`, Usuario: `postgres`, Contraseña: `postgres`)
+- **PostgreSQL (`db`):** `localhost:5432` (Bases: `tidesk` / `tidesk_dw`, Usuario: `tidesk`, Contraseña: `tidesk_secret`)
 
-### 5. Ejecutar Pruebas y Quality Gates en Local
+### 6. Ejecutar Pruebas y Quality Gates en Local
 Para ejecutar las pruebas unitarias, integración con Testcontainers, Checkstyle, SpotBugs y generar el reporte de cobertura JaCoCo:
 ```bash
 ./mvnw -B verify
