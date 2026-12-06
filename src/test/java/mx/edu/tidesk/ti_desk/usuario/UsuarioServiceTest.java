@@ -8,6 +8,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,7 +25,10 @@ class UsuarioServiceTest {
 
     private final UsuarioRepository repositorio = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final UsuarioService servicio = new UsuarioService(repositorio, encoder);
+    private static final Instant AHORA = Instant.parse("2026-11-30T05:04:15.042257Z");
+
+    private final UsuarioService servicio =
+            new UsuarioService(repositorio, encoder, Clock.fixed(AHORA, ZoneOffset.UTC));
 
     private static RegistroRequest solicitud(String correo) {
         return new RegistroRequest("  Ana López ", correo, "Segura#2026");
@@ -44,6 +50,9 @@ class UsuarioServiceTest {
         assertThat(guardado.getPasswordHash()).isNotEqualTo("Segura#2026").startsWith("$2");
         assertThat(encoder.matches("Segura#2026", guardado.getPasswordHash())).isTrue();
         assertThat(respuesta.rol()).isEqualTo(Rol.USUARIO);
+        // O-05: creadoEn sale del Clock, no de Instant.now() de la entidad.
+        assertThat(guardado.getCreadoEn()).isEqualTo(AHORA);
+        assertThat(respuesta.creadoEn()).isEqualTo(AHORA);
         assertThat(respuesta.toString()).doesNotContain(guardado.getPasswordHash());
     }
 
