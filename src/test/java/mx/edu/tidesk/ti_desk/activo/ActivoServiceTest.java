@@ -77,16 +77,21 @@ class ActivoServiceTest {
                 .isInstanceOf(RecursoNoEncontradoException.class);
     }
 
-    @Test
+        @Test
     void listarDevuelveDtos() {
+        // Preparar el activo falso
         Activo activo = new Activo();
         activo.setId(1L);
         activo.setEtiquetaInventario("TID-SRV-001");
         activo.setTipo(TipoActivo.SERVIDOR);
-        when(activos.findAll(any(Sort.class))).thenReturn(List.of(activo));
 
-        List<ActivoResponse> lista = servicio.listar();
+        // Simular el nuevo método buscarPorFiltros con parámetros nulos
+        when(activos.buscarPorFiltros(null, null)).thenReturn(List.of(activo));
 
+        // Ejecutar
+        List<ActivoResponse> lista = servicio.buscar(null, null);
+
+        // Verificar
         assertThat(lista).hasSize(1);
         assertThat(lista.get(0).tipo()).isEqualTo(TipoActivo.SERVIDOR);
     }

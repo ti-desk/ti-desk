@@ -26,14 +26,19 @@ public class ActivoService {
         this.usuarios = usuarios;
     }
 
-    /** Lista todos los activos, ordenados por id. */
+       /**
+     * Busca activos por etiqueta o número de serie (ambos opcionales).
+     * Si no se envían parámetros, devuelve todos los activos.
+     */
     @Transactional(readOnly = true)
-    public List<ActivoResponse> listar() {
-        return activos.findAll(Sort.by("id")).stream()
+    public List<ActivoResponse> buscar(String etiqueta, String serie) {
+        return activos.buscarPorFiltros(
+                etiqueta != null ? etiqueta.trim() : null,
+                serie != null ? serie.trim() : null
+        ).stream()
                 .map(ActivoResponse::de)
                 .toList();
     }
-
     /**
      * Detalle de un activo.
      * @throws RecursoNoEncontradoException si no existe (404)

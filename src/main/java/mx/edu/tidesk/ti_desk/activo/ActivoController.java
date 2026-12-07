@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -33,10 +34,13 @@ public class ActivoController {
     }
 
     /** Lista de activos. Solo ADMIN y TECNICO. */
+        /** Lista de activos con filtros opcionales por etiqueta o número de serie. Solo ADMIN y TECNICO. */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
-    public List<ActivoResponse> listar() {
-        return activoService.listar();
+    public List<ActivoResponse> listar(
+            @RequestParam(required = false) String etiqueta,
+            @RequestParam(required = false) String serie) {
+        return activoService.buscar(etiqueta, serie);
     }
 
     /** Detalle de un activo. 404 si no existe. Solo ADMIN y TECNICO. */
