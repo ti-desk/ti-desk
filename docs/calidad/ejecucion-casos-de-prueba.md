@@ -93,7 +93,7 @@ Tipos de prueba: U = unitaria, S = de rebanada (`@WebMvcTest`, `@DataJpaTest`), 
 | CP-043 | Respuestas de error | `application/problem+json` | `ProblemDetailSeguridadTest`; `AutenticacionIntegracionTest.cp041RutaProtegidaSinTokenResponde401ConProblemJson`; `TicketIntegracionTest.listarConFiltroInvalidoResponde400ConProblemDetail` | Parcial: se prueba por muestreo, no en cada endpoint |
 | CP-044 | Logs de login y registro | Sin contraseñas ni tokens | `AutenticacionIntegracionTest.cp044RegistroYLoginNoEscribenContrasenaNiTokenEnLosLogs` | Pasó |
 | CP-045 | Repositorio | Sin secretos | — | No verificado: falta confirmar con Yahir que el escaneo de secretos de GitHub está activo |
-| CP-046 | `docker compose up` en máquina limpia | App, BD y Mailpit levantan | Manual | Pendiente: prueba de clonado del Sprint 3 |
+| CP-046 | `docker compose up` en máquina limpia | App, BD y Mailpit levantan | Manual | Pasó el 07/12/2026 sobre `main` en `9966220`; evidencia en [`evidencias/sprint4-cp046-clon-limpio.md`](evidencias/sprint4-cp046-clon-limpio.md) |
 | CP-047 | `GET /actuator/health` | `UP` | `InfraestructuraTest.actuatorHealthResponde200ConEstadoUp` | Pasó |
 | CP-048 | Migraciones en BD vacía | V1..Vn sin errores; `validate` sin diferencias | `InfraestructuraTest.flywayCreoLasTablasDelModelo`; `flywayAplicoTodasLasMigracionesSinErrores`; `losIndicesDeV2Existen` | Pasó |
 
