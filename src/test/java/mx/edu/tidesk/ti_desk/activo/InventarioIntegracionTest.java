@@ -84,7 +84,6 @@ class InventarioIntegracionTest extends ApiIntegracionTest {
     // ---------------------------------------------- CP-035 Etiqueta duplicada
 
     @Test
-    @Disabled("D-07: hoy responde 500 sin ProblemDetail; se activa con la corrección")
     void cp035UnaEtiquetaRepetidaResponde409ConProblemJsonYNoCreaOtroActivo() throws Exception {
         Sesion admin = nuevaSesion("ADMIN");
         String cuerpo = "{\"etiquetaInventario\":\"" + etiquetaNueva() + "\",\"tipo\":\"LAPTOP\"}";
