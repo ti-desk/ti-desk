@@ -5,6 +5,13 @@ import java.net.URI;
 import java.util.List;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
+import mx.edu.tidesk.ti_desk.ticket.Ticket;
+
+
+import mx.edu.tidesk.ti_desk.ticket.Ticket;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -75,6 +82,17 @@ public class ActivoController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ActivoResponse> actualizar(@PathVariable Long id, @Valid @RequestBody ActivoRequest datos) {
         return ResponseEntity.ok(activoService.actualizar(id, datos));
+    }
+
+        /** Consulta el historial de tickets asociados a un activo. Solo ADMIN y TECNICO. */
+    @GetMapping("/{id}/tickets")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    public ResponseEntity<Page<Ticket>> verHistorial(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(activoService.obtenerHistorialTickets(id, pageable));
     }
 
 }

@@ -3,6 +3,9 @@ package mx.edu.tidesk.ti_desk.ticket;
 import java.util.Collection;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -17,4 +20,10 @@ public interface TicketRepository
      */
     @Query("select t from Ticket t where t.slaVencido = false and t.estado not in :finales")
     List<Ticket> findPendientesDeRevisionSla(@Param("finales") Collection<EstadoTicket> finales);
+
+    /**
+     * Historial de tickets asociados a un activo, paginado.
+     */
+    @EntityGraph(attributePaths = {"solicitante", "tecnico"})
+    Page<Ticket> findByActivoId(Long activoId, Pageable pageable);
 }
