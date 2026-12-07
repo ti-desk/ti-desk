@@ -40,19 +40,17 @@
 
 ### Requisitos Previos
 Asegúrate de tener instalados los siguientes componentes en tu máquina local:
-- **JDK 21** o superior (Eclipse Temurin recomendado, solo si ejecutarás fuera de Docker).
-- **Maven Wrapper (`./mvnw`)** incluido en el repositorio (no requiere instalar Maven globalmente).
 - **Docker** & **Docker Compose** activo.
 - **Git**.
 
 ### 1. Clonar el Repositorio
 ```bash
-git clone [https://github.com/ti-desk/ti-desk.git](https://github.com/ti-desk/ti-desk.git)
+git clone https://github.com/ti-desk/ti-desk.git
 cd ti-desk
 ```
 
 ### 2. Levantar la Infraestructura con Docker Compose
-Inicia la base de datos PostgreSQL 16 (`tidesk` y `tidesk_dw`), el servidor SMTP Mailpit y la API en contenedores:
+Inicia la base de datos PostgreSQL 16 (`tidesk_db` y `tidesk_dw`), el servidor SMTP Mailpit y la API en contenedores sin necesidad de configurar archivos adicionales:
 ```bash
 docker compose up -d --build
 ```
@@ -62,21 +60,13 @@ Verifica que los contenedores estén activos y saludables:
 docker compose ps
 ```
 
-### 3. Ejecución Local en Modo Desarrollo (Opcional)
-Si deseas levantar únicamente PostgreSQL (`db`) y Mailpit (`mail`) en Docker y correr Spring Boot desde tu consola:
-```bash
-docker compose up -d db mail
-./mvnw spring-boot:run
-```
-*(Utiliza las credenciales por defecto configuradas en `docker-compose.yml`: Usuario `tidesk`, Contraseña `tidesk_secret`, Puerto `5432`).*
-
-### 4. Puntos de Acceso del Entorno Local
+### 3. Puntos de Acceso del Entorno Local
 - **API Base:** `http://localhost:8080`
 - **Documentación Interactiva (Swagger UI):** `http://localhost:8080/swagger-ui.html`
 - **Bandeja de Correos Simulados (Mailpit):** `http://localhost:8025`
-- **PostgreSQL (`db`):** `localhost:5432` (Bases: `tidesk` / `tidesk_dw`, Usuario: `tidesk`, Contraseña: `tidesk_secret`)
+- **PostgreSQL (`db`):** `localhost:5432` (Bases: `tidesk_db` / `tidesk_dw`, Usuario: `tidesk`, Contraseña: `tidesk_secret`)
 
-### 5. Ejecutar Pruebas y Quality Gates en Local
+### 4. Ejecutar Pruebas y Quality Gates en Local
 Para ejecutar las pruebas unitarias, integración con Testcontainers, Checkstyle, SpotBugs y generar el reporte de cobertura JaCoCo:
 ```bash
 ./mvnw -B verify

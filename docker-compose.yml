@@ -6,7 +6,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-tidesk_db}
       POSTGRES_USER: ${POSTGRES_USER:-tidesk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
-      TZ: America/Mexico_City
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
@@ -44,10 +43,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
       SPRING_MAIL_HOST: mail
       SPRING_MAIL_PORT: 1025
-      JWT_SECRET: ${JWT_SECRET}
-      ADMIN_EMAIL: ${ADMIN_EMAIL}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      TZ: America/Mexico_City
+      JWT_SECRET: ${JWT_SECRET:-dev-tidesk-jwt-secret-key-2026-change-in-prod-123456}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@tidesk.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
     ports:
       - "${API_PORT:-8080}:8080"
 
