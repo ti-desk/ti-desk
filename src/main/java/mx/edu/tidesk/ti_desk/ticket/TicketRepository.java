@@ -1,11 +1,9 @@
 package mx.edu.tidesk.ti_desk.ticket;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -22,8 +20,9 @@ public interface TicketRepository
     List<Ticket> findPendientesDeRevisionSla(@Param("finales") Collection<EstadoTicket> finales);
 
     /**
-     * Historial de tickets asociados a un activo, paginado.
+     * IDs de tickets en estado RESUELTO cuya fecha límite de SLA ya venció.
+     * Usado por el job de cierre automático.
      */
-    @EntityGraph(attributePaths = {"solicitante", "tecnico"})
-    Page<Ticket> findByActivoId(Long activoId, Pageable pageable);
+    @Query("select t.id from Ticket t where t.estado = 'RESUELTO' and t.fechaLimiteSla < :fecha")
+    List<Long> findIdsEnEstadoResueltosHasta(@Param("fecha") Instant fecha);
 }
