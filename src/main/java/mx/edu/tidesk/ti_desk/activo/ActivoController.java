@@ -84,15 +84,5 @@ public class ActivoController {
         return ResponseEntity.ok(activoService.actualizar(id, datos));
     }
 
-        /** Consulta el historial de tickets asociados a un activo. Solo ADMIN y TECNICO. */
-    @GetMapping("/{id}/tickets")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
-    public ResponseEntity<Page<Ticket>> verHistorial(
-            @PathVariable Long id,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(activoService.obtenerHistorialTickets(id, pageable));
-    }
 
 }

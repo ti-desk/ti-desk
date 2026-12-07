@@ -133,18 +133,6 @@ public class ActivoService {
         activo.setEstado(EstadoActivo.BAJA);
         activos.save(activo);
     }
-    /**
-     * Consulta los tickets asociados a un activo.
-     * @throws RecursoNoEncontradoException si el activo no existe (404)
-     */
-    @Transactional(readOnly = true)
-    public Page<Ticket> obtenerHistorialTickets(Long activoId, Pageable pageable) {
-        // Validar que el activo exista
-        buscar(activoId);
-
-        // Buscar los tickets
-        return tickets.findByActivoId(activoId, pageable);
-    }
 
     private Activo buscar(Long id) {
         return activos.findById(id)
