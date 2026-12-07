@@ -6,8 +6,6 @@ import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoDuplicadoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
-// IMPORTANTE: Agrega esta importación. Verifica que el paquete sea el correcto.
-import mx.edu.tidesk.ti_desk.comun.RecursoDuplicadoException; 
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -47,17 +45,20 @@ public class ActivoService {
      */
     @Transactional(readOnly = true)
     public ActivoResponse obtener(Long id) {
-        return ActivoResponse.de(buscar(id));
+        Activo activo = activos.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el activo con id " + id));
+        return ActivoResponse.de(activo);
     }
 
-        /**
+    /**
      * Actualiza un activo existente.
      * @throws RecursoNoEncontradoException si el activo no existe (404)
      * @throws RecursoDuplicadoException si la nueva etiqueta ya está en uso por otro activo (409)
      */
     @Transactional
     public ActivoResponse actualizar(Long id, ActivoRequest datos) {
-        Activo activo = buscar(id);
+        Activo activo = activos.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el activo con id " + id));
 
         // Validar que la nueva etiqueta no choque con la de OTRO activo
         if (!activo.getEtiquetaInventario().equalsIgnoreCase(datos.etiquetaInventario().trim()) 
@@ -73,42 +74,6 @@ public class ActivoService {
         activo.setUbicacion(datos.ubicacion());
         activo.setFechaAdquisicion(datos.fechaAdquisicion());
         // No se toca el estado: la edición no permite cambiar a BAJA
-
-        return ActivoResponse.de(activos.save(activo));
-    }
-
-    /**
-     * Actualiza un activo existente.
-     * @throws RecursoNoEncontradoException si el activo no existe (404)
-     * @throws RecursoDuplicadoException si la nueva etiqueta ya está en uso por otro activo (409)
-     */
-    @Transactional
-    public ActivoResponse actualizar(Long id, ActivoRequest datos) {
-        Activo activo = buscar(id);
-
-        // Validar que la nueva etiqueta no choque con la de OTRO activo
-        if (!activo.getEtiquetaInventario().equalsIgnoreCase(datos.etiquetaInventario().trim()) 
-            && activos.existsByEtiquetaInventarioIgnoreCase(datos.etiquetaInventario().trim())) {
-            throw new RecursoDuplicadoException("La etiqueta de inventario ya está registrada por otro activo.");
-        }
-
-        activo.setEtiquetaInventario(datos.etiquetaInventario().trim());
-        activo.setTipo(datos.tipo());
-        activo.setMarca(datos.marca());
-        activo.setModelo(datos.modelo());
-        activo.setNumeroSerie(datos.numeroSerie());
-        activo.setUbicacion(datos.ubicacion());
-        activo.setFechaAdquisicion(datos.fechaAdquisicion());
-        
-        // Actualizar el responsable
-        if (datos.responsableId() != null) {
-            Usuario responsable = usuarios.findById(datos.responsableId())
-                    .orElseThrow(() -> new RecursoNoEncontradoException(
-                            "No existe el usuario con id " + datos.responsableId()));
-            activo.setResponsable(responsable);
-        } else {
-            activo.setResponsable(null);
-        }
 
         return ActivoResponse.de(activos.save(activo));
     }
@@ -145,29 +110,13 @@ public class ActivoService {
     }
 
     /**
-     * Da de baja lógica a un activo (lo marca como BAJA).
-     * @throws RecursoNoEncontradoException si el activo no existe (404)
-     */
-    @Transactional
-    public void darDeBaja(Long id) {
-        Activo activo = buscar(id);
-        activo.setEstado(EstadoActivo.BAJA);
-        activos.save(activo);
-    }
-
-    private Activo buscar(Long id) {
-        return activos.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "No existe el activo con id " + id));
-    }
-
-        /**
      * Da de baja lógica a un activo (lo marca como INACTIVO).
      * @throws RecursoNoEncontradoException si el activo no existe (404)
      */
     @Transactional
     public void darDeBaja(Long id) {
-        Activo activo = buscar(id);
+        Activo activo = activos.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el activo con id " + id));
         activo.setEstado(EstadoActivo.BAJA);
         activos.save(activo);
     }

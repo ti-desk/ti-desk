@@ -40,10 +40,8 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/activos",
             "GET /api/v1/activos/{id}",
             "POST /api/v1/activos",
-            "DELETE /api/v1/activos/{id}",
-            "PUT /api/v1/activos/{id}");
             "PUT /api/v1/activos/{id}",
-            "DELETE /api/v1/activos/{id}");
+           "DELETE /api/v1/activos/{id}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -115,8 +113,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("USUARIO", "GET /api/v1/activos/{id}"),
                 Arguments.of("USUARIO", "POST /api/v1/activos"),
                 Arguments.of("TECNICO", "POST /api/v1/activos"),
-                Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),   
-                Arguments.of("TECNICO", "PUT /api/v1/activos/{id}")); 
                 Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),
                 Arguments.of("TECNICO", "PUT /api/v1/activos/{id}"),
                 Arguments.of("USUARIO", "DELETE /api/v1/activos/{id}"),
@@ -153,9 +149,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
                 Arguments.of("ADMIN", "POST /api/v1/activos", 201),
                 Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204),
-                 Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200),
-                Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200),
-                Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204));
+                Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -222,10 +216,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             return "{}";
         }
         
-        if (ruta.endsWith("/activos/{id}")) {
-            return "{\"etiquetaInventario\":\"TID-PRB-" + UUID.randomUUID().toString().substring(0, 8)
-                    + "\",\"tipo\":\"LAPTOP\"}";
-        }
         if (ruta.endsWith("/usuarios/{id}")) {
             return "{\"rol\":\"TECNICO\"}";
         }
