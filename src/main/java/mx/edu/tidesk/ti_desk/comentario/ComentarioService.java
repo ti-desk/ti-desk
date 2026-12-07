@@ -40,7 +40,8 @@ public class ComentarioService {
     /**
      * Agrega un comentario. 404 si el ticket no existe o no es visible, 403 si un
      * USUARIO intenta un comentario interno, 409 si el ticket ya está cerrado o cancelado.
-     * El primer comentario de un técnico o administrador marca la primera respuesta del SLA.
+     * El primer comentario público de un técnico o administrador marca la primera respuesta del
+     * SLA; un comentario interno no cuenta porque el solicitante no lo ve (O-01).
      */
     @Transactional
     public ComentarioResponse comentar(Long ticketId, CrearComentarioRequest datos,
@@ -65,7 +66,7 @@ public class ComentarioService {
         comentario.setInterno(datos.esInterno());
         comentario.setCreadoEn(ahora);
 
-        if (rol != Rol.USUARIO && ticket.getPrimeraRespuestaEn() == null) {
+        if (rol != Rol.USUARIO && !datos.esInterno() && ticket.getPrimeraRespuestaEn() == null) {
             ticket.setPrimeraRespuestaEn(ahora);
         }
         return ComentarioResponse.desde(comentarios.save(comentario));
