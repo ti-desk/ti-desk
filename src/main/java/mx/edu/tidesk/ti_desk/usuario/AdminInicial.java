@@ -1,6 +1,8 @@
 package mx.edu.tidesk.ti_desk.usuario;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +29,15 @@ public class AdminInicial implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String correo;
     private final String contrasena;
+    private final Clock clock;
 
     public AdminInicial(UsuarioRepository usuarios, PasswordEncoder passwordEncoder,
                         @Value("${app.admin.email:}") String correo,
-                        @Value("${app.admin.password:}") String contrasena) {
+                        @Value("${app.admin.password:}") String contrasena,
+                        Clock clock) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
         this.correo = correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
         this.contrasena = contrasena == null ? "" : contrasena;
     }
@@ -57,6 +62,8 @@ public class AdminInicial implements ApplicationRunner {
         admin.setEmail(correo);
         admin.setPasswordHash(passwordEncoder.encode(contrasena));
         admin.setRol(Rol.ADMIN);
+        // Misma precisión que la base (microsegundos), como el registro (O-05).
+        admin.setCreadoEn(Instant.now(clock));
         usuarios.save(admin);
         // Solo se registra el correo; la contraseña nunca va a los logs.
         LOG.info("Administrador inicial creado: {}", correo);

@@ -1,5 +1,7 @@
 package mx.edu.tidesk.ti_desk.usuario;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import mx.edu.tidesk.ti_desk.usuario.dto.ActualizarUsuarioRequest;
@@ -16,10 +18,13 @@ public class UsuarioService {
 
     private final UsuarioRepository repositorio;
     private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
-    public UsuarioService(UsuarioRepository repositorio, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository repositorio, PasswordEncoder passwordEncoder,
+                          Clock clock) {
         this.repositorio = repositorio;
         this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
     }
 
     /**
@@ -36,6 +41,8 @@ public class UsuarioService {
         usuario.setNombre(solicitud.nombre().trim());
         usuario.setEmail(correo);
         usuario.setPasswordHash(passwordEncoder.encode(solicitud.contrasena()));
+        // Con el Clock (precisión de microsegundos), creadoEn de la respuesta coincide con la base (O-05).
+        usuario.setCreadoEn(Instant.now(clock));
         // rol (USUARIO) y activo (true) toman los valores por defecto de la entidad
         try {
             return UsuarioResponse.desde(repositorio.saveAndFlush(usuario));

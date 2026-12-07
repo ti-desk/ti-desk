@@ -7,6 +7,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +69,21 @@ class AutenticacionIntegracionTest extends IntegracionBaseTest {
                 .isNotEqualTo(CONTRASENA);
         assertThat(fila.get("rol")).isEqualTo("USUARIO");
         assertThat(fila.get("activo")).isEqualTo(true);
+    }
+
+    @Test
+    void o05LaFechaDeCreacionQueRespondeElRegistroEsLaMismaQueGuardaLaBase() throws Exception {
+        // Issue #101 (revisión del PR de TID-44): el registro no debe responder más precisión
+        // que la que guarda PostgreSQL (microsegundos).
+        String correo = correoUnico();
+
+        HttpResponse<String> respuesta = registrar("Ana López", correo, CONTRASENA);
+
+        assertThat(respuesta.statusCode()).isEqualTo(201);
+        Instant creadoRespuesta = Instant.parse(JsonPath.read(respuesta.body(), "$.creadoEn"));
+        Instant creadoBase = jdbc.queryForObject(
+                "SELECT creado_en FROM usuario WHERE email = ?", Timestamp.class, correo).toInstant();
+        assertThat(creadoRespuesta).isEqualTo(creadoBase);
     }
 
     @Test

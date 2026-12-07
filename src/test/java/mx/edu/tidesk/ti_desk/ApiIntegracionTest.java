@@ -129,7 +129,7 @@ public abstract class ApiIntegracionTest extends IntegracionBaseTest {
         return enviar(peticion(ruta, token).DELETE());
     }
 
-        protected HttpResponse<String> put(String ruta, String json, String token) throws Exception {
+           protected HttpResponse<String> put(String ruta, String json, String token) throws Exception {
         return enviar(peticion(ruta, token)
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));

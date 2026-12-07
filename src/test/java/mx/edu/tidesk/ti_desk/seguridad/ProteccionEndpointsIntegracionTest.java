@@ -19,24 +19,12 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import mx.edu.tidesk.ti_desk.ApiIntegracionTest;
 
-/**
- * Verificación del 100 % de los endpoints protegidos para el Release v0.5.0
- * (CP-041, CP-042 y CP-043 del plan de pruebas; ADR-003).
- *
- * <p>La lista {@link #PROTEGIDOS} es el inventario de la API. La prueba
- * {@link #elInventarioCubreTodosLosEndpointsDeLaAplicacion()} la compara con los
- * endpoints que Spring registra al arrancar: si alguien agrega un endpoint nuevo (por
- * ejemplo, la edición o la baja de activos de RF-13) y no lo agrega aquí, el build falla. Así el
- * "100 % protegido" se mantiene solo y no depende de revisar a mano.
- */
 class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
 
-    /** Endpoints que no piden token (ADR-003, punto 6). */
     private static final Set<String> PUBLICOS = Set.of(
             "POST /api/v1/auth/registro",
             "POST /api/v1/auth/login");
 
-    /** Todos los endpoints de negocio, que piden token. {id} se prueba con 1. */
     private static final List<String> PROTEGIDOS = List.of(
             "GET /api/v1/usuarios/me",
             "GET /api/v1/usuarios",
@@ -53,13 +41,13 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/activos/{id}",
             "POST /api/v1/activos",
             "DELETE /api/v1/activos/{id}",
-            "PUT /api/v1/activos/{id}"); // <-- NUEVA LÍNEA
+            "PUT /api/v1/activos/{id}");
+            "PUT /api/v1/activos/{id}",
+            "DELETE /api/v1/activos/{id}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping mapeos;
-
-    // --------------------------------------------- Inventario de la API
 
     @Test
     void elInventarioCubreTodosLosEndpointsDeLaAplicacion() {
@@ -67,7 +55,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         mapeos.getHandlerMethods().forEach((info, metodo) -> {
             String paquete = metodo.getBeanType().getPackageName();
             if (!paquete.startsWith("mx.edu.tidesk")) {
-                return; // /error de Spring y la documentación de springdoc
+                return;
             }
             for (String ruta : info.getPatternValues()) {
                 info.getMethodsCondition().getMethods()
@@ -82,13 +70,10 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 .isEqualTo(inventario);
     }
 
-    // ---------------------------------------------- CP-041 Sin token: 401
-
     @ParameterizedTest(name = "{0}")
     @MethodSource("protegidos")
     void cp041CadaEndpointProtegidoSinTokenResponde401ConProblemJson(String endpoint) throws Exception {
         HttpResponse<String> respuesta = enviar(endpoint, null);
-
         assertThat(respuesta.statusCode()).isEqualTo(401);
         assertThat(tipoDeContenido(respuesta)).startsWith(PROBLEM_JSON);
     }
@@ -97,7 +82,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
     @MethodSource("protegidos")
     void cp041CadaEndpointProtegidoConTokenInventadoResponde401(String endpoint) throws Exception {
         HttpResponse<String> respuesta = enviar(endpoint, "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.firma-falsa");
-
         assertThat(respuesta.statusCode()).isEqualTo(401);
         assertThat(tipoDeContenido(respuesta)).startsWith(PROBLEM_JSON);
     }
@@ -106,7 +90,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
     @MethodSource("publicos")
     void cp041LosEndpointsPublicosNoPidenToken(String endpoint) throws Exception {
         HttpResponse<String> respuesta = enviar(endpoint, null);
-
         assertThat(respuesta.statusCode()).as("con cuerpo vacío falla la validación, no la seguridad")
                 .isEqualTo(400);
     }
@@ -118,8 +101,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         assertThat(get("/actuator/env", null).statusCode()).isEqualTo(401);
         assertThat(get("/actuator/beans", null).statusCode()).isEqualTo(401);
     }
-
-    // ------------------------------------- CP-042 Rol sin permiso: 403
 
     static Stream<Arguments> rolSinPermiso() {
         return Stream.of(
@@ -134,8 +115,12 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("USUARIO", "GET /api/v1/activos/{id}"),
                 Arguments.of("USUARIO", "POST /api/v1/activos"),
                 Arguments.of("TECNICO", "POST /api/v1/activos"),
-                Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),   // <-- NUEVA
-                Arguments.of("TECNICO", "PUT /api/v1/activos/{id}"));  // <-- NUEVA
+                Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),   
+                Arguments.of("TECNICO", "PUT /api/v1/activos/{id}")); 
+                Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),
+                Arguments.of("TECNICO", "PUT /api/v1/activos/{id}"),
+                Arguments.of("USUARIO", "DELETE /api/v1/activos/{id}"),
+                Arguments.of("TECNICO", "DELETE /api/v1/activos/{id}"));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -150,8 +135,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         assertThat(respuesta.statusCode()).isEqualTo(403);
         assertThat(tipoDeContenido(respuesta)).startsWith(PROBLEM_JSON);
     }
-
-    // ----------------------------- CP-042 Rol correcto: acceso permitido
 
     static Stream<Arguments> rolConPermiso() {
         return Stream.of(
@@ -170,7 +153,9 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
                 Arguments.of("ADMIN", "POST /api/v1/activos", 201),
                 Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204),
-                 Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200)); // <-- NUEVA
+                 Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200),
+                Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200),
+                Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -191,11 +176,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         Set<String> positivos = new TreeSet<>();
         rolConPermiso().forEach(a -> positivos.add((String) a.get()[1]));
         assertThat(positivos).as("caso de acceso permitido").containsExactlyInAnyOrderElementsOf(PROTEGIDOS);
-        // El caso negativo de todos es CP-041 (sin token); los de solo ADMIN o TECNICO
-        // además tienen su 403 en rolSinPermiso().
     }
-
-    // ---------------------------------------------------------- utilidades
 
     static Stream<String> protegidos() {
         return PROTEGIDOS.stream();
@@ -209,7 +190,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         return enviar(endpoint, token, 1, 1, 1);
     }
 
-    /** Un activo dado de alta por un ADMIN, para los casos de GET /activos/{id}. */
     private long activoNuevo() throws Exception {
         HttpResponse<String> respuesta = post("/api/v1/activos", cuerpoPara("/api/v1/activos"),
                 nuevaSesion("ADMIN").token());
@@ -217,7 +197,6 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         return numero(respuesta, "$.id");
     }
 
-    /** Hace la petición con un cuerpo válido para cada endpoint. */
     private HttpResponse<String> enviar(String endpoint, String token, long ticketId, long usuarioId,
             long activoId) throws Exception {
         String[] partes = endpoint.split(" ");
@@ -259,8 +238,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
         if (ruta.endsWith("/prioridad")) {
             return "{\"prioridad\":\"CRITICA\"}";
         }
-        if (ruta.endsWith("/activos")) {
-            // La etiqueta es única: una distinta en cada petición.
+        if (ruta.endsWith("/activos") || ruta.endsWith("/activos/{id}")) {
             return "{\"etiquetaInventario\":\"TID-PRB-" + UUID.randomUUID().toString().substring(0, 8)
                     + "\",\"tipo\":\"LAPTOP\"}";
         }

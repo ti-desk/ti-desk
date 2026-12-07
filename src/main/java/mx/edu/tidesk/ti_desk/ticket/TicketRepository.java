@@ -1,5 +1,6 @@
 package mx.edu.tidesk.ti_desk.ticket;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -13,8 +14,19 @@ public interface TicketRepository
 
     /**
      * Tickets que el revisor de SLA todavía tiene que revisar: no están vencidos y su
-     * estado no es final (RESUELTO, CERRADO o CANCELADO).
+     * estado no es final (RESUELTO, CERRADO o CANCELADO). Trae también al solicitante y al
+     * técnico, porque RF-12 necesita su correo fuera de la transacción.
      */
-    @Query("select t from Ticket t where t.slaVencido = false and t.estado not in :finales")
+    @Query("select t from Ticket t left join fetch t.solicitante left join fetch t.tecnico "
+            + "where t.slaVencido = false and t.estado not in :finales")
     List<Ticket> findPendientesDeRevisionSla(@Param("finales") Collection<EstadoTicket> finales);
+
+    /**
+     * Ids de los tickets que siguen en el estado dado y se resolvieron en {@code limite} o
+     * antes, del más antiguo al más reciente. Los usa el cierre automático (RF-09).
+     */
+    @Query("select t.id from Ticket t where t.estado = :estado and t.resueltoEn <= :limite "
+            + "order by t.resueltoEn")
+    List<Long> findIdsEnEstadoResueltosHasta(@Param("estado") EstadoTicket estado,
+                                             @Param("limite") Instant limite);
 }
