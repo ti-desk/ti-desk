@@ -38,6 +38,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Perfil dev: carga los usuarios demo, activos y tickets de db/seed-dev para la demo.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-tidesk_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-tidesk}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
