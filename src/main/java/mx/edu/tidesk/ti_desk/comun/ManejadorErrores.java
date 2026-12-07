@@ -66,6 +66,15 @@ public class ManejadorErrores {
         return problema;
     }
 
+        /** 409: la etiqueta de inventario ya está registrada (RF-13). */
+    @ExceptionHandler(RecursoDuplicadoException.class)
+    public ProblemDetail recursoDuplicado(RecursoDuplicadoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, ex.getMessage());
+        problema.setTitle("Recurso duplicado");
+        return problema;
+    }
+
     /** 404: el usuario no existe (RF-03). */
     @ExceptionHandler(UsuarioNoEncontradoException.class)
     public ProblemDetail usuarioNoEncontrado(UsuarioNoEncontradoException ex) {
