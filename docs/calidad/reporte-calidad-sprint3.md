@@ -6,7 +6,7 @@
 - **Referencia:** Plan de pruebas v1.1.3, secciones 5, 6.3, 8 y 9; documento de tareas por integrante (Sprint 3)
 - **Corte de datos:** 29/11/2026. Ejecución de referencia sobre `main` en `5d7296d` (ya con el inventario, PR #33) más los PR de QA del sprint (#99, #100, #102, #104 y #109) combinados. Al corte, `main` ya incluye además el #102 y el #92 (`6af5e2f`)
 - **Fecha de elaboración:** 29/11/2026
-- **Estado:** corte previo a la review del Sprint 3. Se cierra (v1.0) cuando se integren los PR de QA.
+- **Estado:** cerrado (v1.0) el 06/12/2026. Todos los PR de QA del sprint ya están integrados en `main`. Los datos de cobertura y de pruebas son los del corte del 29/11/2026.
 - **Evidencia:** [salida de `mvnw verify`](evidencias/sprint3-mvn-verify.txt), la ejecución de casos de la sección 7.2 y los PR #99, #100, #102, #104, #105 y #109
 
 ---
@@ -27,13 +27,13 @@
 
 | Objetivo (documento de tareas, Sprint 3) | Estado | Evidencia |
 | :--- | :--- | :--- |
-| Prueba de integración de punta a punta: registro, login, crear ticket, asignar, cambiar estado y verificar historial | Hecho, en revisión | PR #100 (TID-37): 2 pruebas, todo por la API real |
-| Pruebas de SLA: fecha límite por prioridad, recálculo al cambiar la prioridad y el job de vencidos | Hecho, en revisión | PR #99 (TID-36): 21 pruebas, CP-026 a CP-033 |
+| Prueba de integración de punta a punta: registro, login, crear ticket, asignar, cambiar estado y verificar historial | Hecho, integrado | PR #100 (TID-37): 2 pruebas, todo por la API real |
+| Pruebas de SLA: fecha límite por prioridad, recálculo al cambiar la prioridad y el job de vencidos | Hecho, integrado | PR #99 (TID-36): 21 pruebas, CP-026 a CP-033 |
 | Confirmar que el 100 % de los endpoints esté protegido (con Sashi) | Hecho, integrado | PR #102 (TID-38): 58 pruebas sobre los 14 endpoints, incluidos los 3 de activos que pidió Sashid en su revisión |
-| Cobertura ≥ 60 % | Hecho, en revisión | 96.7 % sin excluir ninguna entidad; PR #104 (TID-39) |
-| Completar con Melisa la parte del parcial de la matriz de trazabilidad | Hecho, en revisión | PR #105 (TID-40): 42 de 52 escenarios del parcial con prueba automatizada (sección 7) |
+| Cobertura ≥ 60 % | Hecho, integrado | 96.7 % sin excluir ninguna entidad; PR #104 (TID-39) |
+| Completar con Melisa la parte del parcial de la matriz de trazabilidad | Hecho, integrado | PR #105 (TID-40): 42 de 52 escenarios del parcial con prueba automatizada (sección 7) |
 | Ejecutar la prueba de `docker compose up` en una máquina limpia (CP-046) | Bloqueado | Espera la corrección de D-06 (issue #96) |
-| Pruebas del inventario de activos (arrastre del Sprint 2) | Hecho, aprobado | PR #109 (TID-42): 17 pruebas sobre lo que entró con el #33; encontraron D-07 |
+| Pruebas del inventario de activos (arrastre del Sprint 2) | Hecho, integrado | PR #109 (TID-42): 17 pruebas sobre lo que entró con el #33; encontraron D-07 |
 | Entregar el reporte de calidad del sprint | Hecho | Este documento |
 
 Arrastre del Sprint 2, también entregado en este periodo: reporte de calidad del Sprint 2 (PR #95, aprobado), verificación de entorno v0.6 con los 6 integrantes en todos los criterios (PR #97) y plan de pruebas v1.1.3 (PR #98).
@@ -266,23 +266,23 @@ Resumen: 18 casos aprobados (uno de ellos, CP-058, en un PR en revisión), 1 fal
 
 | Entregable | Referencia | Estado |
 | :--- | :--- | :--- |
-| Pruebas de integración del SLA (RF-10 y RF-11) | TID-36, PR #99 | Aprobado por Melissa |
-| Prueba de punta a punta del ciclo de vida del ticket | TID-37, PR #100 | Aprobado por Ulises |
+| Pruebas de integración del SLA (RF-10 y RF-11) | TID-36, PR #99 | Integrado el 04/12 |
+| Prueba de punta a punta del ciclo de vida del ticket | TID-37, PR #100 | Integrado el 05/12 |
 | Verificación del 100 % de los endpoints protegidos | TID-38, PR #102 | Integrado el 29/11 |
-| Pruebas de integración del inventario de activos (RF-13) | TID-42, PR #109 | Aprobado por Melissa |
-| Cobertura sin las exclusiones de entidades (acción B-01) | TID-39, PR #104 | En revisión (Yahir) |
-| Matriz de trazabilidad: pruebas automatizadas del parcial | TID-40, PR #105 | Aprobado por Melissa |
-| Reporte de calidad del Sprint 2 (arrastre) | TID-20, PR #95 | Aprobado por Melissa; falta integrar |
-| Verificación de entorno v0.6 (arrastre) | TID-13, PR #97 | En revisión (Yahir) |
-| Plan de pruebas v1.1.3 (arrastre) | TID-15, PR #98 | En revisión (Yahir) |
+| Pruebas de integración del inventario de activos (RF-13) | TID-42, PR #109 | Integrado el 04/12 |
+| Cobertura sin las exclusiones de entidades (acción B-01) | TID-39, PR #104 | Integrado el 30/11 |
+| Matriz de trazabilidad: pruebas automatizadas del parcial | TID-40, PR #105 | Integrado el 04/12 |
+| Reporte de calidad del Sprint 2 (arrastre) | TID-20, PR #95 | Integrado el 04/12 |
+| Verificación de entorno v0.6 (arrastre) | TID-13, PR #97 | Integrado el 30/11 |
+| Plan de pruebas v1.1.3 (arrastre) | TID-15, PR #98 | Integrado el 04/12 |
 | Issues O-05 y O-06 | #101 y #103 | Registrados |
 | Issues D-07 y O-07 | #106 y #107 | Registrados |
 | Revisión de QA del PR #63 (manual de usuario y matriz) | PR #63 | Dos rondas: cambios solicitados |
-| Revisión de QA del PR #111 (O-05, fechas en microsegundos) | PR #111 | Cambios solicitados: falta el registro de usuario |
-| Revisión de QA del PR #112 (CP-058, activo dado de baja) | PR #112 | Aprobado: verificado por la API |
-| Ajustes de la revisión de Ulises a la prueba de punta a punta | TID-46 | Lista; se abre después de integrar el #100 |
+| Revisión de QA del PR #111 (O-05, fechas en microsegundos) | PR #111 | Integrado el 05/12, con el registro de usuario corregido |
+| Revisión de QA del PR #112 (CP-058, activo dado de baja) | PR #112 | Integrado el 04/12; verificado por la API |
+| Ajustes de la revisión de Ulises a la prueba de punta a punta | TID-49, PR #127 | Integrado el 06/12 |
 | Prueba de clonado en una máquina limpia (CP-046) | — | Bloqueada por D-06 |
-| Reporte de calidad del Sprint 3 | TID-41, este documento | En PR |
+| Reporte de calidad del Sprint 3 | TID-41, este documento | Integrado (v0.9.1 en el PR #108); v1.0 con este cierre |
 
 ---
 
@@ -292,3 +292,4 @@ Resumen: 18 casos aprobados (uno de ellos, CP-058, en un PR en revisión), 1 fal
 | :--- | :--- | :--- | :--- |
 | 0.9 | 29/11/2026 | Brenda | Corte previo a la review del Sprint 3, ya con el inventario (#33) en `main`: objetivos, gates, pruebas, defectos sembrados, cobertura sin exclusiones, D-07, observaciones O-05 a O-07, trazabilidad, criterios del Release v0.5.0, riesgos y acciones. Pendiente de cerrar cuando se integren los PR de QA |
 | 0.9.1 | 29/11/2026 | Brenda | #102 integrado; números de los PR (#108, #109) e issues (#106, #107); decisiones de la PO sobre O-07 y D-07; revisiones de QA del #63, #111 y #112; nueva sección 7.2 con la ejecución de cada caso del sprint |
+| 1.0 | 06/12/2026 | Brenda | Cierre del reporte: los PR de QA del sprint (#95, #97, #98, #99, #100, #102, #104, #105, #108, #109) y las correcciones de ellos (#111, #112, #127) están integrados en `main`. Siguen abiertos D-06 (#96), D-07 (#106, corrección en el PR #123) y O-07 (#107) |

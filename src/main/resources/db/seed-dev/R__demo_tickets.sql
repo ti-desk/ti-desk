@@ -8,7 +8,7 @@
 --   * 3 usuarios más (un técnico de redes, una docente y un alumno) con la misma contraseña
 --     que los usuarios demo; no se agrega ningún secreto nuevo.
 --   * 10 activos de inventario.
---   * 18 tickets que cubren los 7 estados, las 4 prioridades, tickets vencidos, en riesgo,
+--   * 19 tickets que cubren los 7 estados, las 4 prioridades, tickets vencidos, en riesgo,
 --     reabiertos y cancelados, con su historial y sus comentarios (públicos e internos).
 --
 -- Las fechas son relativas al momento de carga (now()), para que en la demo haya tickets
@@ -144,8 +144,8 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Agrega un comentario. El primero de un técnico o administrador marca la primera
--- respuesta del SLA (igual que ComentarioService).
+-- Agrega un comentario. El primero público de un técnico o administrador marca la primera
+-- respuesta del SLA; los internos no cuentan (igual que ComentarioService, O-01).
 CREATE OR REPLACE FUNCTION pg_temp.demo_comentario(
         p_ticket BIGINT, p_autor TEXT, p_horas NUMERIC, p_interno BOOLEAN, p_texto TEXT)
 RETURNS VOID AS $$
@@ -163,7 +163,7 @@ BEGIN
     INSERT INTO comentario (ticket_id, autor_id, texto, interno, creado_en)
     VALUES (p_ticket, v_autor, p_texto, p_interno, v_fecha);
 
-    IF v_rol <> 'USUARIO' THEN
+    IF v_rol <> 'USUARIO' AND NOT p_interno THEN
         UPDATE ticket SET primera_respuesta_en = v_fecha
         WHERE id = p_ticket AND (primera_respuesta_en IS NULL OR primera_respuesta_en > v_fecha);
     END IF;
@@ -277,6 +277,14 @@ BEGIN
         'El antivirus marca que la licencia venció en las 20 PC del laboratorio.',
         'SOFTWARE', 'MEDIA', usu, tec, 'UTM-ESC-0001', 50,
         ARRAY['ASIGNADO|A|3|', 'EN_PROCESO|T|6|', 'RESUELTO|T|30|Licencia renovada e instalada en las 20 PC']);
+
+    -- Resuelto hace más de 5 días sin que el solicitante lo reabra: el cierre automático
+    -- (RF-09) lo pasa a CERRADO en su primera corrida.
+    t := pg_temp.demo_ticket('Instalar el software de estadística en el cubículo',
+        'Necesito el software de estadística instalado en la laptop de mi cubículo.',
+        'SOFTWARE', 'BAJA', doc, tec, 'UTM-LAP-0001', 192,
+        ARRAY['ASIGNADO|A|2|', 'EN_PROCESO|T|4|', 'RESUELTO|T|40|Software instalado y licencia activada']);
+    PERFORM pg_temp.demo_comentario(t, tec, 39, FALSE, 'Ya quedó instalado; avísame si algo no abre.');
 
     -- ===== CERRADO =====================================================================
     t := pg_temp.demo_ticket('Agregar la laptop nueva al dominio',

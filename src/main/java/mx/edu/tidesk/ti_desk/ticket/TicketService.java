@@ -308,8 +308,10 @@ public class TicketService {
         boolean permitido = switch (nuevo) {
             // Cancela el solicitante, o un técnico si el ticket es suyo o aún no tiene técnico.
             case CANCELADO -> esSolicitante || (rol == Rol.TECNICO && (esTecnicoAsignado || sinTecnico));
-            // El técnico asignado lo trabaja; el solicitante responde (EN_ESPERA) o reabre (RESUELTO).
-            case EN_PROCESO -> esTecnicoAsignado || (esSolicitante
+            // El técnico asignado lo trabaja, pero no reabre lo que ya resolvió (O-02); el
+            // solicitante responde (EN_ESPERA) o reabre (RESUELTO).
+            case EN_PROCESO -> (esTecnicoAsignado && actual != EstadoTicket.RESUELTO)
+                    || (esSolicitante
                     && (actual == EstadoTicket.EN_ESPERA || actual == EstadoTicket.RESUELTO));
             case EN_ESPERA, RESUELTO -> esTecnicoAsignado;
             // El solicitante confirma el cierre (el cierre automático lo hace el sistema, RF-09).
