@@ -241,6 +241,8 @@ class TicketFlujoIntegracionTest extends ApiIntegracionTest {
         assertThat(cambiarEstado(id, "EN_PROCESO", ana).statusCode()).as("el solicitante responde").isEqualTo(200);
         assertThat(cambiarEstado(id, "RESUELTO", tecnico).statusCode()).isEqualTo(200);
         assertThat(resueltoEn(id)).isTrue();
+        assertThat(cambiarEstado(id, "EN_PROCESO", tecnico).statusCode())
+                .as("el técnico no reabre lo que ya resolvió (O-02)").isEqualTo(403);
 
         assertThat(cambiarEstado(id, "EN_PROCESO", ana).statusCode()).as("el solicitante reabre").isEqualTo(200);
         assertThat(resueltoEn(id)).as("al reabrir deja de contar como resuelto").isFalse();
@@ -273,6 +275,17 @@ class TicketFlujoIntegracionTest extends ApiIntegracionTest {
 
         assertThat(respuesta.statusCode()).isEqualTo(200);
         assertThat(historialDe(id, ana)).containsExactly("ABIERTO", "CANCELADO");
+    }
+
+    @Test
+    void cp022ElSolicitanteCancelaUnTicketAsignado() throws Exception {
+        Sesion ana = nuevaSesion("USUARIO");
+        Sesion tecnico = nuevaSesion("TECNICO");
+        long id = nuevoTicket(ana);
+        assertThat(asignar(id, null, tecnico).statusCode()).isEqualTo(200);
+
+        assertThat(cambiarEstado(id, "CANCELADO", "Ya no lo necesito", ana).statusCode()).isEqualTo(200);
+        assertThat(historialDe(id, ana)).containsExactly("ABIERTO", "ASIGNADO", "CANCELADO");
     }
 
     @Test
