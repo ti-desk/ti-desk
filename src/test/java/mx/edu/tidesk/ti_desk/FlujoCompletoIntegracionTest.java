@@ -22,8 +22,10 @@ import com.jayway.jsonpath.JsonPath;
  * → el técnico lo trabaja, lo pone en espera y lo resuelve, y la solicitante confirma el
  * cierre (RF-08) → el historial y los comentarios cuentan la historia completa.
  *
- * <p>A diferencia de las otras pruebas de API, aquí ningún rol se asigna directo en la
- * base: el único atajo es el ADMIN inicial, porque el registro siempre crea USUARIO.
+ * <p>A diferencia de las otras pruebas de API, la solicitante y el técnico se registran e
+ * inician sesión por la API, y el rol de TECNICO lo asigna el ADMIN con PATCH /usuarios.
+ * El único atajo es el propio ADMIN: {@code nuevaSesion("ADMIN")} registra un usuario y le
+ * cambia el rol en la base, porque el registro siempre crea USUARIO.
  */
 class FlujoCompletoIntegracionTest extends ApiIntegracionTest {
 
@@ -43,13 +45,17 @@ class FlujoCompletoIntegracionTest extends ApiIntegracionTest {
         assertThat(JsonPath.<String>read(perfil.body(), "$.rol")).isEqualTo("USUARIO");
         assertThat(perfil.body()).doesNotContain(CONTRASENA).doesNotContainIgnoringCase("hash");
 
-        // 2. RF-03: el ADMIN convierte a Beto en técnico; el cambio aplica en su siguiente login.
+        // 2. RF-03: el ADMIN convierte a Beto en técnico. Por el ADR-003 el rol se lee de la base
+        //    en cada petición, así que aplica desde su siguiente petición (lo comprueba la
+        //    segunda prueba de esta clase); aquí Beto inicia sesión después del cambio.
         Sesion admin = nuevaSesion("ADMIN");
         HttpResponse<String> cambioRol = patch("/api/v1/usuarios/" + betoId,
                 "{\"rol\":\"TECNICO\"}", admin.token());
         assertThat(cambioRol.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<String>read(cambioRol.body(), "$.rol")).isEqualTo("TECNICO");
         String beto = login(correoBeto);
+        Sesion sesionAna = new Sesion(anaId, ana);
+        Sesion sesionBeto = new Sesion(betoId, beto);
 
         // 3. RF-04 y RF-10: Ana crea el ticket; nace ABIERTO, con folio y fecha límite de SLA.
         HttpResponse<String> creado = post(TICKETS, """
@@ -81,16 +87,15 @@ class FlujoCompletoIntegracionTest extends ApiIntegracionTest {
         assertThat(comentar(id, "Voy en camino a revisarla", false, beto)).isEqualTo(201);
 
         // 6. RF-08: el técnico la trabaja, la pone en espera, Ana responde y el técnico la resuelve.
-        assertThat(estado(id, "EN_PROCESO", null, beto)).isEqualTo(200);
-        assertThat(estado(id, "EN_ESPERA", "Esperando el rodillo de repuesto", beto)).isEqualTo(200);
-        assertThat(estado(id, "EN_PROCESO", "Ya llegó la pieza", ana)).isEqualTo(200);
-        assertThat(estado(id, "RESUELTO", "Se cambió el rodillo", beto)).isEqualTo(200);
+        assertThat(estado(id, "EN_PROCESO", null, sesionBeto)).isEqualTo(200);
+        assertThat(estado(id, "EN_ESPERA", "Esperando el rodillo de repuesto", sesionBeto)).isEqualTo(200);
+        assertThat(estado(id, "EN_PROCESO", "Ya llegó la pieza", sesionAna)).isEqualTo(200);
+        assertThat(estado(id, "RESUELTO", "Se cambió el rodillo", sesionBeto)).isEqualTo(200);
 
         // 7. Solo la solicitante confirma el cierre; el técnico no puede cerrarlo.
-        HttpResponse<String> cierreDelTecnico = cambiarEstado(id, "CERRADO", null,
-                new Sesion(betoId, beto));
+        HttpResponse<String> cierreDelTecnico = cambiarEstado(id, "CERRADO", null, sesionBeto);
         assertThat(cierreDelTecnico.statusCode()).isEqualTo(403);
-        assertThat(estado(id, "CERRADO", "Ya imprime bien, gracias", ana)).isEqualTo(200);
+        assertThat(estado(id, "CERRADO", "Ya imprime bien, gracias", sesionAna)).isEqualTo(200);
 
         // 8. El detalle cuenta la historia completa, con quién hizo cada cambio.
         HttpResponse<String> detalle = get(TICKETS + "/" + id, ana);
@@ -174,8 +179,8 @@ class FlujoCompletoIntegracionTest extends ApiIntegracionTest {
                 "{\"texto\":\"" + texto + "\",\"interno\":" + interno + "}", token).statusCode();
     }
 
-    private int estado(long ticketId, String estado, String motivo, String token) throws Exception {
-        return cambiarEstado(ticketId, estado, motivo, new Sesion(0, token)).statusCode();
+    private int estado(long ticketId, String estado, String motivo, Sesion quien) throws Exception {
+        return cambiarEstado(ticketId, estado, motivo, quien).statusCode();
     }
 
     private List<Long> idsDelListado(String filtros, String token) throws Exception {
