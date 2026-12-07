@@ -1,7 +1,6 @@
 package mx.edu.tidesk.ti_desk.sla;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
 import java.math.BigDecimal;
 import java.net.http.HttpResponse;
@@ -10,7 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -40,14 +39,6 @@ import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
  * pasen 5 minutos ni a que venza un plazo real.
  */
 class SlaIntegracionTest extends ApiIntegracionTest {
-
-    /**
-     * PostgreSQL guarda timestamptz con microsegundos y redondea, mientras que la respuesta
-     * del POST trae los nanosegundos de Instant.now(). Por eso lo guardado puede diferir en
-     * menos de 1 µs de lo que devolvió la creación (observación O-05).
-     */
-    private static final org.assertj.core.data.TemporalUnitOffset UN_MICROSEGUNDO =
-            within(1, ChronoUnit.MICROS);
 
     @Autowired
     private TicketRepository tickets;
@@ -84,7 +75,7 @@ class SlaIntegracionTest extends ApiIntegracionTest {
         assertThat(JsonPath.<Boolean>read(respuesta.body(), "$.slaVencido")).isFalse();
 
         long id = numero(respuesta, "$.id");
-        assertThat(limiteEnBase(id)).as("lo guardado coincide con la respuesta").isCloseTo(limite, UN_MICROSEGUNDO);
+        assertThat(limiteEnBase(id)).as("lo guardado coincide con la respuesta").isEqualTo(limite);
     }
 
     @Test
@@ -101,7 +92,7 @@ class SlaIntegracionTest extends ApiIntegracionTest {
         assertThat(JsonPath.<String>read(respuesta.body(), "$.prioridad")).isEqualTo("CRITICA");
         Instant nuevoLimite = instante(respuesta, "$.fechaLimiteSla");
         assertThat(nuevoLimite).as("se cuenta desde la creación, no desde el cambio")
-                .isCloseTo(creadoEn.plus(Duration.ofHours(4)), UN_MICROSEGUNDO);
+                .isEqualTo(creadoEn.plus(Duration.ofHours(4)));
         assertThat(limiteEnBase(id)).isEqualTo(nuevoLimite);
     }
 
@@ -133,7 +124,7 @@ class SlaIntegracionTest extends ApiIntegracionTest {
 
         assertThat(respuesta.statusCode()).isEqualTo(403);
         assertThat(tipoDeContenido(respuesta)).startsWith(PROBLEM_JSON);
-        assertThat(limiteEnBase(id)).isCloseTo(instante(creado, "$.fechaLimiteSla"), UN_MICROSEGUNDO);
+        assertThat(limiteEnBase(id)).isEqualTo(instante(creado, "$.fechaLimiteSla"));
     }
 
     @Test
@@ -299,7 +290,7 @@ class SlaIntegracionTest extends ApiIntegracionTest {
                 "SELECT to_char(creado_en AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM ticket WHERE id = ?",
                 String.class, id);
         assertThat(utcEnBase).isEqualTo(creadoEn.atOffset(ZoneOffset.UTC).toLocalDateTime()
-                .withNano(0).toString().substring(0, 19));
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")));
     }
 
     // ---------------------------------------------------------- utilidades
