@@ -6,12 +6,8 @@ import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoDuplicadoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
-import mx.edu.tidesk.ti_desk.ticket.Ticket;
-import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,13 +19,10 @@ public class ActivoService {
 
     private final ActivoRepository activos;
     private final UsuarioRepository usuarios;
-    private final TicketRepository tickets; // <-- Nueva dependencia
 
-    // Constructor ÚNICO con las 3 dependencias
-    public ActivoService(ActivoRepository activos, UsuarioRepository usuarios, TicketRepository tickets) {
+    public ActivoService(ActivoRepository activos, UsuarioRepository usuarios) {
         this.activos = activos;
         this.usuarios = usuarios;
-        this.tickets = tickets;
     }
 
     /**
@@ -77,15 +70,15 @@ public class ActivoService {
         activo.setNumeroSerie(datos.numeroSerie());
         activo.setUbicacion(datos.ubicacion());
         activo.setFechaAdquisicion(datos.fechaAdquisicion());
-        // No se toca el estado: la edición no permite cambiar a BAJA
-
+        
+        // Actualizar el responsable
         if (datos.responsableId() != null) {
             Usuario responsable = usuarios.findById(datos.responsableId())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
                             "No existe el usuario con id " + datos.responsableId()));
             activo.setResponsable(responsable);
         } else {
-            activo.setResponsable(null); // Si no se manda responsable, se quita
+            activo.setResponsable(null);
         }
 
         return ActivoResponse.de(activos.save(activo));
@@ -112,7 +105,6 @@ public class ActivoService {
         activo.setNumeroSerie(datos.numeroSerie());
         activo.setUbicacion(datos.ubicacion());
         activo.setFechaAdquisicion(datos.fechaAdquisicion());
-        // El estado no se recibe: la entidad ya inicia en ACTIVO.
 
         if (datos.responsableId() != null) {
             Usuario responsable = usuarios.findById(datos.responsableId())
