@@ -280,6 +280,9 @@ class TicketServiceTest {
             "RESUELTO,   CERRADO,    7, USUARIO, 3, true",
             "RESUELTO,   CERRADO,    3, TECNICO, 3, false",
             "RESUELTO,   EN_PROCESO, 7, USUARIO, 3, true",
+            "RESUELTO,   EN_PROCESO, 3, TECNICO, 3, false",
+            "EN_ESPERA,  EN_PROCESO, 3, TECNICO, 3, true",
+            "ASIGNADO,   CANCELADO,  7, USUARIO, 3, true",
             "EN_PROCESO, RESUELTO,   1, ADMIN,   3, true"
     })
     void soloQuienLeTocaPuedeHacerCadaCambio(EstadoTicket actual, EstadoTicket nuevo, Long usuarioId,
