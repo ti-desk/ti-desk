@@ -22,9 +22,11 @@ public interface TicketRepository
     List<Ticket> findPendientesDeRevisionSla(@Param("finales") Collection<EstadoTicket> finales);
 
     /**
-     * IDs de tickets en estado RESUELTO cuya fecha límite de SLA ya venció.
-     * Usado por el job de cierre automático.
+     * Ids de los tickets que siguen en el estado dado y se resolvieron en {@code limite} o
+     * antes, del más antiguo al más reciente. Los usa el cierre automático (RF-09).
      */
-    @Query("select t.id from Ticket t where t.estado = 'RESUELTO' and t.fechaLimiteSla < :fecha")
-    List<Long> findIdsEnEstadoResueltosHasta(@Param("fecha") Instant fecha);
+    @Query("select t.id from Ticket t where t.estado = :estado and t.resueltoEn <= :limite "
+            + "order by t.resueltoEn")
+    List<Long> findIdsEnEstadoResueltosHasta(@Param("estado") EstadoTicket estado,
+                                             @Param("limite") Instant limite);
 }

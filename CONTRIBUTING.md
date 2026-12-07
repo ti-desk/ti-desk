@@ -7,6 +7,7 @@ Esta guía resume cómo trabajamos en el repositorio. Las decisiones de fondo es
 - Trabajamos con desarrollo basado en tronco (trunk-based): ramas cortas (máximo 3 días) que salen de `main` y vuelven por Pull Request.
 - `main` está protegida: no se permite push directo. Todo cambio entra por Pull Request con al menos una aprobación y el pipeline en verde.
 - **Nadie aprueba ni integra su propio Pull Request.**
+- Al integrar un Pull Request se borra su rama. Si el repositorio no lo hace solo, quien integra la borra desde la página del PR con **Delete branch**.
 
 ### Nombres de ramas
 
