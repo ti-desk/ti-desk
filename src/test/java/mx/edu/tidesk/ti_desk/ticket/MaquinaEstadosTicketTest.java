@@ -5,12 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import mx.edu.tidesk.ti_desk.ticket.evento.ParticipanteTicket;
+import mx.edu.tidesk.ti_desk.ticket.evento.TicketAsignadoEvent;
+import mx.edu.tidesk.ti_desk.ticket.evento.TicketEstadoCambiadoEvent;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 
 /**
  * Máquina de estados del ticket (RF-08): transiciones, fechas e historial.
@@ -28,12 +34,14 @@ class MaquinaEstadosTicketTest {
 
     private HistorialEstadoRepository historial;
     private MaquinaEstadosTicket maquina;
+    private ApplicationEventPublisher eventos;
     private Usuario tecnico;
 
     @BeforeEach
     void preparar() {
         historial = mock(HistorialEstadoRepository.class);
-        maquina = new MaquinaEstadosTicket(historial, Clock.fixed(AHORA, ZoneOffset.UTC));
+        eventos = mock(ApplicationEventPublisher.class);
+        maquina = new MaquinaEstadosTicket(historial, Clock.fixed(AHORA, ZoneOffset.UTC), eventos);
         tecnico = new Usuario();
         tecnico.setId(3L);
     }
@@ -171,5 +179,119 @@ class MaquinaEstadosTicketTest {
         assertThat(captor.getValue().getMotivo()).isEqualTo("Cambio de turno");
         assertThat(captor.getValue().getFecha()).isEqualTo(AHORA);
         assertThat(ticket.getEstado()).isEqualTo(EstadoTicket.EN_PROCESO);
+    }
+
+    // ---- Sprint 4: eventos de aplicación para notificaciones (RF-12) ----
+
+    @Test
+    void alCambiarDeEstadoPublicaElEventoConLosDatosParaElCorreo() {
+        Ticket ticket = ticketConDatos(EstadoTicket.EN_PROCESO);
+        ticket.setTecnico(tecnico);
+
+        maquina.cambiar(ticket, EstadoTicket.RESUELTO, tecnico, "Se cambió el cable");
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventos).publishEvent(captor.capture());
+        assertThat(captor.getAllValues()).hasSize(1);
+        TicketEstadoCambiadoEvent evento = (TicketEstadoCambiadoEvent) captor.getValue();
+        assertThat(evento.ticketId()).isEqualTo(15L);
+        assertThat(evento.folio()).isEqualTo("TID-2026-00015");
+        assertThat(evento.titulo()).isEqualTo("No hay red en el aula 3");
+        assertThat(evento.estadoAnterior()).isEqualTo(EstadoTicket.EN_PROCESO);
+        assertThat(evento.estadoNuevo()).isEqualTo(EstadoTicket.RESUELTO);
+        assertThat(evento.motivo()).isEqualTo("Se cambió el cable");
+        assertThat(evento.autorId()).isEqualTo(3L);
+        assertThat(evento.solicitante())
+                .isEqualTo(new ParticipanteTicket(7L, "Ana", "ana@mixteco.utm.mx"));
+        assertThat(evento.tecnico().email()).isEqualTo("tecnico@mixteco.utm.mx");
+        assertThat(evento.fecha()).isEqualTo(AHORA);
+    }
+
+    @Test
+    void alAsignarPublicaElCambioDeEstadoYLaAsignacionAlTecnico() {
+        Ticket ticket = ticketConDatos(EstadoTicket.ABIERTO);
+        ticket.setTecnico(tecnico);
+
+        maquina.cambiar(ticket, EstadoTicket.ASIGNADO, tecnico, null);
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventos, times(2)).publishEvent(captor.capture());
+        assertThat(captor.getAllValues().get(0)).isInstanceOf(TicketEstadoCambiadoEvent.class);
+        TicketAsignadoEvent asignado = (TicketAsignadoEvent) captor.getAllValues().get(1);
+        assertThat(asignado.ticketId()).isEqualTo(15L);
+        assertThat(asignado.reasignacion()).isFalse();
+        assertThat(asignado.tecnico())
+                .isEqualTo(new ParticipanteTicket(3L, "Técnico", "tecnico@mixteco.utm.mx"));
+        assertThat(asignado.prioridad()).isEqualTo(Prioridad.ALTA);
+        assertThat(asignado.fechaLimiteSla()).isEqualTo(AHORA.plusSeconds(24 * 3600));
+        assertThat(asignado.autorId()).isEqualTo(3L);
+        assertThat(asignado.fecha()).isEqualTo(AHORA);
+    }
+
+    @Test
+    void alReasignarPublicaSoloLaAsignacionMarcadaComoReasignacion() {
+        Usuario admin = new Usuario();
+        admin.setId(1L);
+        Ticket ticket = ticketConDatos(EstadoTicket.EN_PROCESO);
+        ticket.setTecnico(tecnico);
+
+        maquina.registrarReasignacion(ticket, admin, "Cambio de turno");
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventos).publishEvent(captor.capture());
+        TicketAsignadoEvent asignado = (TicketAsignadoEvent) captor.getValue();
+        assertThat(asignado.reasignacion()).isTrue();
+        assertThat(asignado.tecnico().id()).isEqualTo(3L);
+        assertThat(asignado.motivo()).isEqualTo("Cambio de turno");
+        assertThat(asignado.autorId()).isEqualTo(1L);
+    }
+
+    @Test
+    void unCambioHechoPorElSistemaPublicaElEventoSinAutor() {
+        Ticket ticket = ticketConDatos(EstadoTicket.RESUELTO);
+
+        maquina.cambiar(ticket, EstadoTicket.CERRADO, null, "Cierre automático");
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventos).publishEvent(captor.capture());
+        TicketEstadoCambiadoEvent evento = (TicketEstadoCambiadoEvent) captor.getValue();
+        assertThat(evento.autorId()).isNull();
+        assertThat(evento.tecnico()).isNull();
+    }
+
+    @Test
+    void unaTransicionRechazadaNoPublicaNingunEvento() {
+        Ticket ticket = ticketConDatos(EstadoTicket.CERRADO);
+
+        assertThatThrownBy(() -> maquina.cambiar(ticket, EstadoTicket.EN_PROCESO, tecnico, null))
+                .isInstanceOf(TransicionNoPermitidaException.class);
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    void laCreacionNoPublicaEventos() {
+        Ticket ticket = ticketConDatos(EstadoTicket.ABIERTO);
+        ticket.setCreadoEn(AHORA);
+
+        maquina.registrarCreacion(ticket);
+
+        verifyNoInteractions(eventos);
+    }
+
+    private Ticket ticketConDatos(EstadoTicket estado) {
+        Usuario solicitante = new Usuario();
+        solicitante.setId(7L);
+        solicitante.setNombre("Ana");
+        solicitante.setEmail("ana@mixteco.utm.mx");
+        tecnico.setNombre("Técnico");
+        tecnico.setEmail("tecnico@mixteco.utm.mx");
+
+        Ticket ticket = ticketEn(estado);
+        ticket.setFolio("TID-2026-00015");
+        ticket.setTitulo("No hay red en el aula 3");
+        ticket.setPrioridad(Prioridad.ALTA);
+        ticket.setFechaLimiteSla(AHORA.plusSeconds(24 * 3600));
+        ticket.setSolicitante(solicitante);
+        return ticket;
     }
 }

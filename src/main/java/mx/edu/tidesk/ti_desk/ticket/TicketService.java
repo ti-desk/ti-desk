@@ -8,6 +8,7 @@ import java.util.Set;
 
 import mx.edu.tidesk.ti_desk.activo.Activo;
 import mx.edu.tidesk.ti_desk.activo.ActivoRepository;
+import mx.edu.tidesk.ti_desk.activo.EstadoActivo;
 import mx.edu.tidesk.ti_desk.comentario.ComentarioRepository;
 import mx.edu.tidesk.ti_desk.comentario.dto.ComentarioResponse;
 import mx.edu.tidesk.ti_desk.comun.AccionNoPermitidaException;
@@ -23,6 +24,7 @@ import mx.edu.tidesk.ti_desk.ticket.dto.HistorialEstadoResponse;
 import mx.edu.tidesk.ti_desk.ticket.dto.PaginaResponse;
 import mx.edu.tidesk.ti_desk.ticket.dto.TicketDetalleResponse;
 import mx.edu.tidesk.ti_desk.ticket.dto.TicketResponse;
+import mx.edu.tidesk.ti_desk.usuario.CambioNoPermitidoException;
 import mx.edu.tidesk.ti_desk.usuario.Rol;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
@@ -82,6 +84,11 @@ public class TicketService {
             activo = activos.findById(datos.activoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
                             "No existe el activo con id " + datos.activoId()));
+            // CP-058: un activo dado de baja ya no está en servicio; no se le reportan fallas.
+            if (activo.getEstado() == EstadoActivo.BAJA) {
+                throw new CambioNoPermitidoException("El activo " + activo.getEtiquetaInventario()
+                        + " está dado de baja; no se pueden crear tickets sobre él");
+            }
         }
 
         Instant ahora = Instant.now(clock);
@@ -301,8 +308,10 @@ public class TicketService {
         boolean permitido = switch (nuevo) {
             // Cancela el solicitante, o un técnico si el ticket es suyo o aún no tiene técnico.
             case CANCELADO -> esSolicitante || (rol == Rol.TECNICO && (esTecnicoAsignado || sinTecnico));
-            // El técnico asignado lo trabaja; el solicitante responde (EN_ESPERA) o reabre (RESUELTO).
-            case EN_PROCESO -> esTecnicoAsignado || (esSolicitante
+            // El técnico asignado lo trabaja, pero no reabre lo que ya resolvió (O-02); el
+            // solicitante responde (EN_ESPERA) o reabre (RESUELTO).
+            case EN_PROCESO -> (esTecnicoAsignado && actual != EstadoTicket.RESUELTO)
+                    || (esSolicitante
                     && (actual == EstadoTicket.EN_ESPERA || actual == EstadoTicket.RESUELTO));
             case EN_ESPERA, RESUELTO -> esTecnicoAsignado;
             // El solicitante confirma el cierre (el cierre automático lo hace el sistema, RF-09).

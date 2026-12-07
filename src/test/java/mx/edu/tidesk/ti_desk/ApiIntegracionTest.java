@@ -129,6 +129,12 @@ public abstract class ApiIntegracionTest extends IntegracionBaseTest {
         return enviar(peticion(ruta, token).DELETE());
     }
 
+           protected HttpResponse<String> put(String ruta, String json, String token) throws Exception {
+        return enviar(peticion(ruta, token)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)));
+    }
+
     private HttpRequest.Builder peticion(String ruta, String token) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(
                 URI.create("http://localhost:" + puerto + ruta));

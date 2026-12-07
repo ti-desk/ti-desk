@@ -26,7 +26,7 @@ class UsuarioAdministracionTest {
 
     private final UsuarioRepository repositorio = mock(UsuarioRepository.class);
     private final UsuarioService servicio =
-            new UsuarioService(repositorio, new BCryptPasswordEncoder(4));
+            new UsuarioService(repositorio, new BCryptPasswordEncoder(4), java.time.Clock.systemUTC());
 
     private Usuario existe(long id, Rol rol, boolean activo) {
         Usuario u = new Usuario();

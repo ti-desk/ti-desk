@@ -8,13 +8,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import com.jayway.jsonpath.JsonPath;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 
 /**
  * Pruebas de integración del inventario (RF-13): cada endpoint con el rol
@@ -109,4 +112,51 @@ class ActivoControllerTest extends IntegracionBaseTest {
         mockMvc.perform(get(RUTA))
                 .andExpect(status().isUnauthorized());
     }
+
+        @Test
+    @WithMockCustomUser(rol = Rol.ADMIN)
+    void adminActualizaUnActivoYRecibe200() throws Exception {
+        // Crear un activo primero
+        String json = """
+            {"etiquetaInventario":"TID-LAP-999","tipo":"LAPTOP","marca":"Dell"}
+            """;
+        var creado = mockMvc.perform(post("/api/v1/activos")
+                .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long id = ((Number) JsonPath.read(creado.getResponse().getContentAsString(), "$.id")).longValue();
+
+        // Actualizarlo
+        String jsonActualizado = """
+            {"etiquetaInventario":"TID-LAP-999","tipo":"ESCRITORIO","marca":"HP"}
+            """;
+        mockMvc.perform(put("/api/v1/activos/" + id)
+                .contentType(MediaType.APPLICATION_JSON).content(jsonActualizado))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipo").value("ESCRITORIO"))
+                .andExpect(jsonPath("$.marca").value("HP"));
+    }
+
+    @Test
+    @WithMockCustomUser(rol = Rol.ADMIN)
+    void actualizarActivoInexistenteResponde404() throws Exception {
+        String json = """
+            {"etiquetaInventario":"TID-LAP-000","tipo":"LAPTOP"}
+            """;
+        mockMvc.perform(put("/api/v1/activos/9999")
+                .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockCustomUser(rol = Rol.TECNICO)
+    void tecnicoNoPuedeActualizarResponde403() throws Exception {
+        String json = """
+            {"etiquetaInventario":"TID-LAP-001","tipo":"LAPTOP"}
+            """;
+        mockMvc.perform(put("/api/v1/activos/1")
+                .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isForbidden());
+    }
+
 }
