@@ -1,5 +1,6 @@
 package mx.edu.tidesk.ti_desk.ticket;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -19,4 +20,13 @@ public interface TicketRepository
     @Query("select t from Ticket t left join fetch t.solicitante left join fetch t.tecnico "
             + "where t.slaVencido = false and t.estado not in :finales")
     List<Ticket> findPendientesDeRevisionSla(@Param("finales") Collection<EstadoTicket> finales);
+
+    /**
+     * Ids de los tickets que siguen en el estado dado y se resolvieron en {@code limite} o
+     * antes, del más antiguo al más reciente. Los usa el cierre automático (RF-09).
+     */
+    @Query("select t.id from Ticket t where t.estado = :estado and t.resueltoEn <= :limite "
+            + "order by t.resueltoEn")
+    List<Long> findIdsEnEstadoResueltosHasta(@Param("estado") EstadoTicket estado,
+                                             @Param("limite") Instant limite);
 }
