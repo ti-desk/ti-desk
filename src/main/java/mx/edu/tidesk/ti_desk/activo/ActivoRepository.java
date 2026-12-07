@@ -19,10 +19,11 @@ public interface ActivoRepository extends JpaRepository<Activo, Long>, JpaSpecif
     Optional<Activo> findByEtiquetaInventario(String etiquetaInventario);
 
     // Búsqueda por etiqueta o número de serie (RF-13, TID-119)
-    @Query("""
+     @Query("""
            SELECT a FROM Activo a
            WHERE (CAST(:etiqueta AS string) IS NULL OR LOWER(a.etiquetaInventario) LIKE LOWER(CONCAT('%', CAST(:etiqueta AS string), '%')))
              AND (CAST(:serie AS string) IS NULL OR LOWER(a.numeroSerie) LIKE LOWER(CONCAT('%', CAST(:serie AS string), '%')))
+           ORDER BY a.id ASC
            """)
     List<Activo> buscarPorFiltros(@Param("etiqueta") String etiqueta, @Param("serie") String serie);
 }

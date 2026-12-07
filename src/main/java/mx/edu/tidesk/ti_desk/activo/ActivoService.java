@@ -79,6 +79,15 @@ public class ActivoService {
         activo.setFechaAdquisicion(datos.fechaAdquisicion());
         // No se toca el estado: la edición no permite cambiar a BAJA
 
+        if (datos.responsableId() != null) {
+            Usuario responsable = usuarios.findById(datos.responsableId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException(
+                            "No existe el usuario con id " + datos.responsableId()));
+            activo.setResponsable(responsable);
+        } else {
+            activo.setResponsable(null); // Si no se manda responsable, se quita
+        }
+
         return ActivoResponse.de(activos.save(activo));
     }
 
