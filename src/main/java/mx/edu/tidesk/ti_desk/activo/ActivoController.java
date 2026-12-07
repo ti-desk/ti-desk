@@ -5,13 +5,13 @@ import java.net.URI;
 import java.util.List;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
-import mx.edu.tidesk.ti_desk.ticket.Ticket;
+//import mx.edu.tidesk.ti_desk.ticket.Ticket;
 
 
-import mx.edu.tidesk.ti_desk.ticket.Ticket;
+/*import mx.edu.tidesk.ti_desk.ticket.Ticket;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageRequest;*/
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
