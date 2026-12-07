@@ -18,6 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -44,6 +45,9 @@ class SlaIntegracionTest extends ApiIntegracionTest {
 
     @Autowired
     private PoliticaSlaRepository politicas;
+
+    @Autowired
+    private ApplicationEventPublisher eventos;
 
     /** Valores de la migración V3, para restaurar la tabla si una prueba la cambia. */
     @AfterEach
@@ -292,7 +296,8 @@ class SlaIntegracionTest extends ApiIntegracionTest {
     // ---------------------------------------------------------- utilidades
 
     private RevisorSlaJob revisorEn(Instant ahora) {
-        return new RevisorSlaJob(tickets, new CalculadoraSla(Clock.fixed(ahora, ZoneOffset.UTC), politicas));
+        return new RevisorSlaJob(tickets,
+                new CalculadoraSla(Clock.fixed(ahora, ZoneOffset.UTC), politicas), eventos);
     }
 
     private HttpResponse<String> crearTicket(Sesion quien, String prioridad) throws Exception {
