@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -22,6 +23,16 @@ class DatosCargaTest extends IntegracionBaseTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    Environment entorno;
+
+    @Test
+    void elPerfilCargaApagaElLogDeSql() {
+        assertThat(entorno.getProperty("spring.jpa.show-sql", Boolean.class)).isFalse();
+        assertThat(entorno.getProperty("spring.jpa.properties.hibernate.format_sql", Boolean.class))
+                .isFalse();
+    }
 
     @Test
     void seCarganLosDiezMilTicketsYLosUsuariosDeCarga() {
