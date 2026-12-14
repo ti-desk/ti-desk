@@ -7,9 +7,11 @@ import java.util.Set;
 import mx.edu.tidesk.ti_desk.ticket.EstadoTicket;
 import mx.edu.tidesk.ti_desk.ticket.Ticket;
 import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
+import mx.edu.tidesk.ti_desk.ticket.evento.ParticipanteTicket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -21,6 +23,9 @@ import org.springframework.stereotype.Component;
  * <p>Las reglas son las de {@link CalculadoraSla}. El revisor solo activa las marcas; quitarlas
  * al cambiar la prioridad le toca a RF-10. Si alguien modifica un ticket al mismo tiempo, ese
  * ticket se salta y se revisa en la siguiente corrida.
+ *
+ * <p>RF-12: cuando un ticket pasa a vencido (solo ocurre una vez, porque después ya no se
+ * vuelve a revisar) publica un {@link TicketSlaVencidoEvent} para avisar al técnico.
  */
 @Component
 @ConditionalOnProperty(name = "tidesk.sla.revisor.activo", havingValue = "true", matchIfMissing = true)
@@ -34,10 +39,13 @@ public class RevisorSlaJob {
 
     private final TicketRepository tickets;
     private final CalculadoraSla calculadora;
+    private final ApplicationEventPublisher eventos;
 
-    public RevisorSlaJob(TicketRepository tickets, CalculadoraSla calculadora) {
+    public RevisorSlaJob(TicketRepository tickets, CalculadoraSla calculadora,
+                         ApplicationEventPublisher eventos) {
         this.tickets = tickets;
         this.calculadora = calculadora;
+        this.eventos = eventos;
     }
 
     /**
@@ -60,8 +68,12 @@ public class RevisorSlaJob {
         List<Ticket> pendientes = tickets.findPendientesDeRevisionSla(ESTADOS_FINALES);
         int actualizados = 0;
         for (Ticket ticket : pendientes) {
+            boolean estabaVencido = ticket.isSlaVencido();
             if (aplicarMarcas(ticket) && guardar(ticket)) {
                 actualizados++;
+                if (!estabaVencido && ticket.isSlaVencido()) {
+                    publicarVencido(ticket);
+                }
             }
         }
         return actualizados;
@@ -82,6 +94,19 @@ public class RevisorSlaJob {
             return true;
         }
         return false;
+    }
+
+    /** Avisa a RF-12. Si el aviso falla, el ticket ya quedó marcado y el job sigue. */
+    private void publicarVencido(Ticket ticket) {
+        try {
+            eventos.publishEvent(new TicketSlaVencidoEvent(ticket.getId(), ticket.getFolio(),
+                    ticket.getTitulo(), ticket.getPrioridad(), ticket.getFechaLimiteSla(),
+                    ParticipanteTicket.desde(ticket.getTecnico()),
+                    ParticipanteTicket.desde(ticket.getSolicitante())));
+        } catch (RuntimeException e) {
+            LOG.error("No se pudo publicar el aviso de SLA vencido del ticket {}",
+                    ticket.getFolio(), e);
+        }
     }
 
     private boolean guardar(Ticket ticket) {

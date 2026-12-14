@@ -48,6 +48,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- Correo (RF-12: notificaciones por SMTP; en desarrollo, Mailpit) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- Bean Validation (RF-04: 400 con detalle por campo) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

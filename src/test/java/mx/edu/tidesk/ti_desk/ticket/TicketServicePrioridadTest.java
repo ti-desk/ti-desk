@@ -53,7 +53,7 @@ class TicketServicePrioridadTest {
         Clock reloj = Clock.fixed(AHORA, ZoneOffset.UTC);
         servicio = new TicketService(tickets, mock(UsuarioRepository.class),
                 mock(ActivoRepository.class), new CalculadoraSla(reloj, politicas),
-                mock(GeneradorFolio.class), new MaquinaEstadosTicket(historial, reloj),
+                mock(GeneradorFolio.class), new MaquinaEstadosTicket(historial, reloj, evento -> { }),
                 mock(ComentarioRepository.class), historial, reloj);
 
         when(tickets.saveAndFlush(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));

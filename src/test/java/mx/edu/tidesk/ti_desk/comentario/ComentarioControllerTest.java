@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
 import mx.edu.tidesk.ti_desk.comentario.dto.ComentarioResponse;
 import mx.edu.tidesk.ti_desk.comentario.dto.CrearComentarioRequest;
@@ -28,14 +30,19 @@ import mx.edu.tidesk.ti_desk.usuario.CambioNoPermitidoException;
 import mx.edu.tidesk.ti_desk.usuario.Rol;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Contrato y seguridad de la API de comentarios (RF-07). Por defecto la
@@ -135,5 +142,29 @@ class ComentarioControllerTest {
     private static ComentarioResponse comentario(boolean interno) {
         return new ComentarioResponse(1L, 15L, 7L, "Ana", "Sigue sin red", interno,
                 Instant.parse("2026-11-17T15:00:00Z"));
+    }
+
+    /**
+     * O-06: un rol que no es USUARIO, TECNICO ni ADMIN recibe 403 en los dos endpoints,
+     * sin llegar al servicio.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endpointsDeComentarios")
+    @WithMockUser(roles = "INVITADO")
+    void unRolDesconocidoRecibe403EnCadaEndpoint(String nombre, MockHttpServletRequestBuilder peticion)
+            throws Exception {
+        mvc.perform(peticion)
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        verifyNoInteractions(comentarioService);
+    }
+
+    static Stream<Arguments> endpointsDeComentarios() {
+        return Stream.of(
+                Arguments.of("POST /tickets/{id}/comentarios",
+                        post("/api/v1/tickets/15/comentarios").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"texto\":\"Ya revisé el cable\",\"interno\":false}")),
+                Arguments.of("GET /tickets/{id}/comentarios", get("/api/v1/tickets/15/comentarios")));
     }
 }

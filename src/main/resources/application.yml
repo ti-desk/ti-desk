@@ -20,6 +20,9 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
 
 management:
   endpoints:
@@ -29,6 +32,9 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      enabled: false
 
 app:
   jwt:
@@ -37,3 +43,9 @@ app:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+
+tidesk:
+  correo:
+    # RF-12: false apaga las notificaciones (las pruebas de integración lo hacen).
+    activo: ${CORREO_ACTIVO:true}
+    remitente: ${CORREO_REMITENTE:no-reply@tidesk.unistmo.edu.mx}
