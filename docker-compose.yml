@@ -50,5 +50,28 @@ services:
     ports:
       - "${API_PORT:-8080}:8080"
 
+  # Sprint 5 (TID-57): respaldo automático de la base con pg_dump (ver docker/respaldo.sh).
+  # Los archivos quedan en ./respaldos (ignorada por git) y se restauran con
+  # scripts/restaurar-demo.ps1 -Archivo .\respaldos\<archivo>.dump
+  respaldo:
+    image: postgres:16
+    container_name: tidesk-respaldo
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-tidesk_db}
+      PGUSER: ${POSTGRES_USER:-tidesk}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-tidesk_secret}
+      RESPALDO_INTERVALO_HORAS: ${RESPALDO_INTERVALO_HORAS:-24}
+      RESPALDO_RETENCION_DIAS: ${RESPALDO_RETENCION_DIAS:-7}
+    volumes:
+      - ./respaldos:/respaldos
+      - ./docker/respaldo.sh:/respaldo.sh:ro
+    entrypoint: ["sh", "/respaldo.sh"]
+    restart: unless-stopped
+
 volumes:
   pgdata:

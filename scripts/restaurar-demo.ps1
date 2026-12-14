@@ -16,9 +16,9 @@
 #>
 param(
     [string]$Archivo = "",
-    [string]$Contenedor = "tidesk-postgres",
+    [string]$Contenedor = "tidesk-db",
     [string]$BaseDatos = "tidesk_db",
-    [string]$Usuario = "postgres"
+    [string]$Usuario = "tidesk"
 )
 
 $ErrorActionPreference = "Stop"
