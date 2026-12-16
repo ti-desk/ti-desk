@@ -17,9 +17,9 @@
     .\scripts\respaldo-demo.ps1 -Nombre antes-de-la-demo
 #>
 param(
-    [string]$Contenedor = "tidesk-postgres",
+    [string]$Contenedor = "tidesk-db",
     [string]$BaseDatos = "tidesk_db",
-    [string]$Usuario = "postgres",
+    [string]$Usuario = "tidesk",
     [string]$Nombre = ""
 )
 
