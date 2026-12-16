@@ -29,4 +29,9 @@ public interface TicketRepository
             + "order by t.resueltoEn")
     List<Long> findIdsEnEstadoResueltosHasta(@Param("estado") EstadoTicket estado,
                                              @Param("limite") Instant limite);
+
+            /**
+     * Historial de tickets vinculados a un activo (RF-14), en orden cronológico ascendente.
+     */
+    List<Ticket> findByActivo_IdOrderByCreadoEnAsc(Long activoId);
 }

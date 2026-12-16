@@ -6,6 +6,8 @@ import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoDuplicadoException;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
+import mx.edu.tidesk.ti_desk.ticket.dto.TicketResponse;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -19,12 +21,13 @@ public class ActivoService {
 
     private final ActivoRepository activos;
     private final UsuarioRepository usuarios;
+    private final TicketRepository tickets;
 
-    public ActivoService(ActivoRepository activos, UsuarioRepository usuarios) {
+   public ActivoService(ActivoRepository activos, UsuarioRepository usuarios, TicketRepository tickets) {
         this.activos = activos;
         this.usuarios = usuarios;
+        this.tickets = tickets;
     }
-
     /**
      * Busca activos por etiqueta o número de serie (ambos opcionales).
      * Si no se envían parámetros, devuelve todos los activos.
@@ -130,5 +133,17 @@ public class ActivoService {
         return activos.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el activo con id " + id));
+    }
+        /**
+     * Historial de tickets de un activo (RF-14).
+     * @throws RecursoNoEncontradoException si el activo no existe (404)
+     */
+    @Transactional(readOnly = true)
+    public List<TicketResponse> obtenerTicketsPorActivo(Long activoId) {
+        buscar(activoId); // Lanza RecursoNoEncontradoException -> 404 si no existe
+        return tickets.findByActivo_IdOrderByCreadoEnAsc(activoId)
+                .stream()
+                .map(TicketResponse::desde)
+                .toList();
     }
 }
