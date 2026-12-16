@@ -13,7 +13,10 @@ RUN ./mvnw -B clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-RUN groupadd --system --gid 1001 appgroup && \
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/* /usr/bin/pebble && \
+    groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
 
 COPY --from=build --chown=appuser:appgroup /app/target/ti-desk-0.0.1-SNAPSHOT.jar app.jar
