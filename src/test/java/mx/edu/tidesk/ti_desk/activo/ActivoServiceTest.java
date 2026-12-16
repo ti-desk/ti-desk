@@ -6,7 +6,7 @@ import java.util.Optional;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
-//import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
+import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -25,10 +25,10 @@ import static org.mockito.Mockito.when;
  */
 class ActivoServiceTest {
 
-    //private final TicketRepository tickets = mock(TicketRepository.class);
+    private final TicketRepository tickets = mock(TicketRepository.class);
     private final ActivoRepository activos = mock(ActivoRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
-    private final ActivoService servicio = new ActivoService(activos, usuarios);
+    private final ActivoService servicio = new ActivoService(activos, usuarios,tickets);
 
     private static ActivoRequest solicitud(Long responsableId) {
         return new ActivoRequest("  TID-LAP-001 ", TipoActivo.LAPTOP, "Dell", "Latitude 5420",
@@ -96,5 +96,22 @@ class ActivoServiceTest {
         // Verificar
         assertThat(lista).hasSize(1);
         assertThat(lista.get(0).tipo()).isEqualTo(TipoActivo.SERVIDOR);
+    }
+        @Test
+    void historialDeTicketsDeUnActivoInexistenteLanza404() {
+        when(activos.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.obtenerTicketsPorActivo(99L))
+                .isInstanceOf(RecursoNoEncontradoException.class);
+    }
+
+    @Test
+    void historialDeTicketsDevuelveListaOrdenada() {
+        Activo activo = new Activo();
+        activo.setId(1L);
+        when(activos.findById(1L)).thenReturn(Optional.of(activo));
+        when(tickets.findByActivo_IdOrderByCreadoEnAsc(1L)).thenReturn(List.of());
+
+        assertThat(servicio.obtenerTicketsPorActivo(1L)).isEmpty();
     }
 } 
