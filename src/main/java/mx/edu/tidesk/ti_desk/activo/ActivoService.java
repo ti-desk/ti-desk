@@ -141,9 +141,9 @@ public class ActivoService {
     @Transactional(readOnly = true)
     public List<TicketResponse> obtenerTicketsPorActivo(Long activoId) {
         buscar(activoId); // Lanza RecursoNoEncontradoException -> 404 si no existe
-        return tickets.findByActivo_IdOrderByCreadoEnAsc(activoId)
-                .stream()
-                .map(TicketResponse::desde)
-                .toList();
+        return tickets.findByActivo_IdOrderByCreadoEnDesc(activoId)
+        .stream()
+        .map(TicketResponse::desde)
+        .toList();
     }
 }

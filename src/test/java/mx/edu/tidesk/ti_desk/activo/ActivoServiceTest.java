@@ -110,7 +110,7 @@ class ActivoServiceTest {
         Activo activo = new Activo();
         activo.setId(1L);
         when(activos.findById(1L)).thenReturn(Optional.of(activo));
-        when(tickets.findByActivo_IdOrderByCreadoEnAsc(1L)).thenReturn(List.of());
+        when(tickets.findByActivo_IdOrderByCreadoEnDesc(1L)).thenReturn(List.of());
 
         assertThat(servicio.obtenerTicketsPorActivo(1L)).isEmpty();
     }

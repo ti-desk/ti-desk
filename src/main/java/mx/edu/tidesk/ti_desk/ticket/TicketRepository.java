@@ -33,5 +33,5 @@ public interface TicketRepository
             /**
      * Historial de tickets vinculados a un activo (RF-14), en orden cronológico ascendente.
      */
-    List<Ticket> findByActivo_IdOrderByCreadoEnAsc(Long activoId);
+        List<Ticket> findByActivo_IdOrderByCreadoEnDesc(Long activoId);
 }
