@@ -6,10 +6,11 @@ import java.util.Optional;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoRequest;
 import mx.edu.tidesk.ti_desk.activo.dto.ActivoResponse;
 import mx.edu.tidesk.ti_desk.comun.RecursoNoEncontradoException;
+//import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
 import mx.edu.tidesk.ti_desk.usuario.Usuario;
 import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Sort;
+//import org.springframework.data.domain.Sort;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.when;
  */
 class ActivoServiceTest {
 
+    //private final TicketRepository tickets = mock(TicketRepository.class);
     private final ActivoRepository activos = mock(ActivoRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final ActivoService servicio = new ActivoService(activos, usuarios);
@@ -77,17 +79,22 @@ class ActivoServiceTest {
                 .isInstanceOf(RecursoNoEncontradoException.class);
     }
 
-    @Test
+        @Test
     void listarDevuelveDtos() {
+        // Preparar el activo falso
         Activo activo = new Activo();
         activo.setId(1L);
         activo.setEtiquetaInventario("TID-SRV-001");
         activo.setTipo(TipoActivo.SERVIDOR);
-        when(activos.findAll(any(Sort.class))).thenReturn(List.of(activo));
 
-        List<ActivoResponse> lista = servicio.listar();
+        // Simular el nuevo método buscarPorFiltros con parámetros nulos
+        when(activos.buscarPorFiltros(null, null)).thenReturn(List.of(activo));
 
+        // Ejecutar
+        List<ActivoResponse> lista = servicio.buscar(null, null);
+
+        // Verificar
         assertThat(lista).hasSize(1);
         assertThat(lista.get(0).tipo()).isEqualTo(TipoActivo.SERVIDOR);
     }
-}
+} 
