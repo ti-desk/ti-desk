@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -84,13 +83,30 @@ class InventarioIntegracionTest extends ApiIntegracionTest {
     // ---------------------------------------------- CP-035 Etiqueta duplicada
 
     @Test
-    @Disabled("D-07: hoy responde 500 sin ProblemDetail; se activa con la corrección")
     void cp035UnaEtiquetaRepetidaResponde409ConProblemJsonYNoCreaOtroActivo() throws Exception {
         Sesion admin = nuevaSesion("ADMIN");
-        String cuerpo = "{\"etiquetaInventario\":\"" + etiquetaNueva() + "\",\"tipo\":\"LAPTOP\"}";
+        String etiqueta = etiquetaNueva();
+        String cuerpo = "{\"etiquetaInventario\":\"" + etiqueta + "\",\"tipo\":\"LAPTOP\"}";
         assertThat(post(ACTIVOS, cuerpo, admin.token()).statusCode()).isEqualTo(201);
 
         HttpResponse<String> repetido = post(ACTIVOS, cuerpo, admin.token());
+
+        assertThat(repetido.statusCode()).isEqualTo(409);
+        assertThat(tipoDeContenido(repetido)).startsWith(PROBLEM_JSON);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activo WHERE etiqueta_inventario = ?",
+                Integer.class, etiqueta)).isEqualTo(1);
+    }
+
+    @Test
+    void cp035LaEtiquetaRepetidaSeDetectaSinImportarMayusculasYMinusculas() throws Exception {
+        Sesion admin = nuevaSesion("ADMIN");
+        String etiqueta = etiquetaNueva();
+        assertThat(post(ACTIVOS, "{\"etiquetaInventario\":\"" + etiqueta + "\",\"tipo\":\"LAPTOP\"}",
+                admin.token()).statusCode()).isEqualTo(201);
+
+        HttpResponse<String> repetido = post(ACTIVOS,
+                "{\"etiquetaInventario\":\"" + etiqueta.toLowerCase() + "\",\"tipo\":\"LAPTOP\"}",
+                admin.token());
 
         assertThat(repetido.statusCode()).isEqualTo(409);
         assertThat(tipoDeContenido(repetido)).startsWith(PROBLEM_JSON);
