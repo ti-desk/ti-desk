@@ -1,0 +1,19 @@
+# Perfil de prueba de carga (Sprint 5, TID-56). SOLO PARA EL ENTORNO DE PRUEBAS / LOCAL.
+#
+# Además de las migraciones normales y la semilla demo (db/seed-dev), carga los datos
+# de db/seed-carga: 25 usuarios de carga y 10 000 tickets para la prueba con k6
+# (meta: p95 < 500 ms con 10 000 tickets y 20 usuarios concurrentes).
+#
+# Activar junto con dev, por ejemplo: SPRING_PROFILES_ACTIVE=dev,carga
+# Nunca activar en un ambiente con datos reales.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed-dev,classpath:db/seed-carga
+  # Bajo carga, imprimir y formatear cada SQL en la consola agrega tiempo a cada petición
+  # (la salida estándar se escribe de una en una entre los 20 usuarios concurrentes).
+  # La prueba mide la API, no el log, así que aquí se apaga.
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
