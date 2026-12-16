@@ -1,7 +1,7 @@
 # Documento de arquitectura de TI-Desk
 
-- **Versión:** 0.1 (avance para el parcial)
-- **Fecha:** 22 de octubre de 2026
+- **Versión:** 0.2 (actualización del Sprint 5)
+- **Fecha:** 15 de diciembre de 2026
 - **Responsable:** Sashid Blanco Garrido (Arquitecto(a) de software / Líder técnico)
 
 ## 1. Propósito
@@ -44,6 +44,7 @@ El anteproyecto del proyecto define el marco de trabajo; la arquitectura lo adop
 | [ADR-004](adr/ADR-004-analisis-estatico.md) | Análisis estático en el pipeline |
 | [ADR-005](adr/ADR-005-manejo-de-errores.md) | Manejo unificado de errores con ProblemDetail |
 | [ADR-006](adr/ADR-006-migraciones-flyway.md) | Reglas para las migraciones de base de datos con Flyway |
+| [ADR-007](adr/ADR-007-eventos-de-aplicacion.md) | Comunicación entre módulos con eventos de aplicación |
 
 ## 5. Arquitectura en capas
 
@@ -231,22 +232,24 @@ flowchart TB
 
 El nivel 3 (componentes internos) se agrega en los siguientes sprints, conforme se construyen los módulos.
 
-## 10. Estado al 16 de noviembre de 2026
+## 10. Estado al 15 de diciembre de 2026
 
 | Elemento | Estado |
 |----------|--------|
-| Proyecto base (Java 21, Spring Boot 4.1, Docker Compose, CI con JaCoCo) | Hecho |
-| ADR-001 a ADR-004 | Hecho (integrados en `main`) |
-| ADR-005 y ADR-006 | En revisión (este Pull Request) |
-| Migraciones Flyway V1 a V3 (modelo de datos y políticas de SLA) | Hecho (integradas en `main`) |
-| Migraciones V4 (usuarios de prueba) y V5 (tipo de activo SERVIDOR) | En revisión |
+| Proyecto base (Java 21, Spring Boot 4, Docker Compose, CI con JaCoCo) | Hecho |
+| ADR-001 a ADR-007 | Hecho (integrados en `main`) |
+| Migraciones Flyway V1 a V5 y semillas de desarrollo en `db/seed-dev` | Hecho |
 | Documento de arquitectura y vistas C4 de nivel 1 y 2 | Hecho |
-| Vista C4 de nivel 3 (componentes) | Pendiente |
-| Guía de contribución (`CONTRIBUTING.md`) | Hecho |
-| Gestión de secretos con variables de entorno | Hecho |
-| Registro, login y filtro JWT (RF-01 y RF-02) | Hecho (integrados en `main`) |
-| Administración de usuarios (RF-03) y administrador inicial | En revisión |
-| Análisis estático (SpotBugs y Checkstyle) en el pipeline | Hecho |
-| Renombrar el paquete base a `mx.edu.tidesk` | Pendiente |
+| Vista C4 de nivel 3 (componentes) | Pendiente (entrega final, semana 16) |
+| Guía de contribución (`CONTRIBUTING.md`) y plantilla de Pull Request | Hecho |
+| Gestión de secretos con variables de entorno | Hecho; valores de demo documentados en `docs/seguridad/valores-demo-docker-compose.md` |
+| Registro, login y filtro JWT (RF-01 y RF-02) | Hecho |
+| Administración de usuarios (RF-03) y administrador inicial | Hecho |
+| Control de propiedad (anti-IDOR) y `@PreAuthorize` en todos los controladores | Hecho |
+| Análisis estático (SpotBugs y Checkstyle) y escaneo Trivy en el pipeline | Hecho |
+| Checklist OWASP v0.5.0 | Aprobado con condiciones; falta C-3 (etiqueta `v0.5.0` con pipeline en verde) |
+| Comunicación entre módulos con eventos (notificaciones, RF-12) | Hecho (ADR-007) |
+| Observabilidad: Prometheus, Grafana, imagen en GHCR y CD | En curso (Sprint 5, Yahir) |
+| Validación de límites entre módulos (inventario y tickets) | En curso (Sprint 5) |
+| Renombrar el paquete base de `mx.edu.tidesk.ti_desk` a `mx.edu.tidesk` | Pendiente |
 | Pruebas de arquitectura (ArchUnit) | Pendiente |
-| Checklist OWASP firmado | Pendiente (v0.5.0) |

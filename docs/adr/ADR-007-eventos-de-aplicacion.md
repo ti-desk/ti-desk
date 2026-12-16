@@ -1,6 +1,6 @@
 # ADR-007: Comunicación entre módulos con eventos de aplicación
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado
 - **Fecha:** 5 de diciembre de 2026
 - **Responsable:** Fernando (Project Manager / Scrum Master), con Ulises (modelo de datos y módulo de tickets) y revisión de Sashid (Arquitecto de software / Líder técnico)
 
