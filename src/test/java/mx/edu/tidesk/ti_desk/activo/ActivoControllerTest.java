@@ -1,27 +1,33 @@
 package mx.edu.tidesk.ti_desk.activo;
 
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
 import mx.edu.tidesk.ti_desk.IntegracionBaseTest;
 import mx.edu.tidesk.ti_desk.seguridad.WithMockCustomUser;
+import mx.edu.tidesk.ti_desk.ticket.Categoria;
+import mx.edu.tidesk.ti_desk.ticket.EstadoTicket;
+import mx.edu.tidesk.ti_desk.ticket.Prioridad;
+import mx.edu.tidesk.ti_desk.ticket.Ticket;
+import mx.edu.tidesk.ti_desk.ticket.TicketRepository;
 import mx.edu.tidesk.ti_desk.usuario.Rol;
+import mx.edu.tidesk.ti_desk.usuario.Usuario;
+import mx.edu.tidesk.ti_desk.usuario.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import com.jayway.jsonpath.JsonPath;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
 /**
- * Pruebas de integración del inventario (RF-13): cada endpoint con el rol
- * correcto y con uno incorrecto. @SpringBootTest y Testcontainers vienen de IntegracionBaseTest.
+ * Pruebas de integración del inventario (RF-13 y RF-14).
  */
 @AutoConfigureMockMvc
 class ActivoControllerTest extends IntegracionBaseTest {
@@ -30,6 +36,15 @@ class ActivoControllerTest extends IntegracionBaseTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private TicketRepository ticketRepository;
+
+    @Autowired
+    private ActivoRepository activoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     private static String activo(String etiqueta, String tipo) {
         return """
@@ -52,7 +67,6 @@ class ActivoControllerTest extends IntegracionBaseTest {
     @Test
     @WithMockCustomUser(rol = Rol.ADMIN)
     void adminDaDeAltaUnServidor() throws Exception {
-        // Comprueba la migración V4 y el enum TipoActivo
         mockMvc.perform(post(RUTA).contentType(MediaType.APPLICATION_JSON)
                         .content(activo("TID-SRV-901", "SERVIDOR")))
                 .andExpect(status().isCreated())
@@ -113,24 +127,22 @@ class ActivoControllerTest extends IntegracionBaseTest {
                 .andExpect(status().isUnauthorized());
     }
 
-        @Test
+    @Test
     @WithMockCustomUser(rol = Rol.ADMIN)
     void adminActualizaUnActivoYRecibe200() throws Exception {
-        // Crear un activo primero
         String json = """
             {"etiquetaInventario":"TID-LAP-999","tipo":"LAPTOP","marca":"Dell"}
             """;
-        var creado = mockMvc.perform(post("/api/v1/activos")
+        var creado = mockMvc.perform(post(RUTA)
                 .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andReturn();
         long id = ((Number) JsonPath.read(creado.getResponse().getContentAsString(), "$.id")).longValue();
 
-        // Actualizarlo
         String jsonActualizado = """
             {"etiquetaInventario":"TID-LAP-999","tipo":"ESCRITORIO","marca":"HP"}
             """;
-        mockMvc.perform(put("/api/v1/activos/" + id)
+        mockMvc.perform(put(RUTA + "/" + id)
                 .contentType(MediaType.APPLICATION_JSON).content(jsonActualizado))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tipo").value("ESCRITORIO"))
@@ -143,7 +155,7 @@ class ActivoControllerTest extends IntegracionBaseTest {
         String json = """
             {"etiquetaInventario":"TID-LAP-000","tipo":"LAPTOP"}
             """;
-        mockMvc.perform(put("/api/v1/activos/9999")
+        mockMvc.perform(put(RUTA + "/9999")
                 .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isNotFound());
     }
@@ -154,9 +166,67 @@ class ActivoControllerTest extends IntegracionBaseTest {
         String json = """
             {"etiquetaInventario":"TID-LAP-001","tipo":"LAPTOP"}
             """;
-        mockMvc.perform(put("/api/v1/activos/1")
+        mockMvc.perform(put(RUTA + "/1")
                 .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @WithMockCustomUser(rol = Rol.ADMIN)
+    void historialDeTicketsDeActivoExistenteDevuelve200() throws Exception {
+        // 1. Crear un activo real
+        var creadoActivo = mockMvc.perform(post(RUTA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(activo("TID-HIS-001", "LAPTOP")))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long activoId = ((Number) JsonPath.read(
+                creadoActivo.getResponse().getContentAsString(), "$.id")).longValue();
+
+        // 2. Crear un usuario de prueba si no existe
+        Usuario solicitante = new Usuario();
+        solicitante.setNombre("Solicitante Prueba");
+        solicitante.setEmail("solicitante.prueba@tidesk.mx");
+        solicitante.setPasswordHash("hash");
+        solicitante.setRol(Rol.USUARIO);
+        solicitante.setActivo(true);
+        solicitante = usuarioRepository.save(solicitante);
+
+        // 3. Crear un ticket directo en BD
+        Activo activo = activoRepository.findById(activoId).orElseThrow();
+        Ticket ticket = new Ticket();
+        ticket.setFolio("TID-2026-00001");
+        ticket.setTitulo("Falla de red");
+        ticket.setDescripcion("Sin conexion en aula");
+        ticket.setCategoria(Categoria.RED);
+        ticket.setPrioridad(Prioridad.ALTA);
+        ticket.setEstado(EstadoTicket.ABIERTO);
+        ticket.setSolicitante(solicitante);
+        ticket.setActivo(activo);
+        ticket.setCreadoEn(Instant.now());
+        ticket.setFechaLimiteSla(Instant.now().plusSeconds(3600));
+        ticketRepository.save(ticket);
+
+        // 4. Consultar el historial -> 200 y 1 ticket
+        mockMvc.perform(get(RUTA + "/" + activoId + "/tickets"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].activoId").value(activoId));
+    }
+
+    @Test
+    @WithMockCustomUser(rol = Rol.ADMIN)
+    void historialDeTicketsDeActivoInexistenteDevuelve404() throws Exception {
+        mockMvc.perform(get(RUTA + "/999999/tickets"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    @WithMockCustomUser(rol = Rol.USUARIO)
+    void historialDeTicketsDeActivoComoUsuarioDevuelve403() throws Exception {
+        mockMvc.perform(get(RUTA + "/1/tickets"))
+                .andExpect(status().isForbidden());
+    }
 }

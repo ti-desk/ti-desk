@@ -41,6 +41,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
             "GET /api/v1/activos/{id}",
             "POST /api/v1/activos",
             "PUT /api/v1/activos/{id}",
+            "GET /api/v1/activos/{id}/tickets",
             "DELETE /api/v1/activos/{id}");
 
     @Autowired
@@ -116,6 +117,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("USUARIO", "PUT /api/v1/activos/{id}"),
                 Arguments.of("TECNICO", "PUT /api/v1/activos/{id}"),
                 Arguments.of("USUARIO", "DELETE /api/v1/activos/{id}"),
+                Arguments.of("USUARIO", "GET /api/v1/activos/{id}/tickets"),
                 Arguments.of("TECNICO", "DELETE /api/v1/activos/{id}"));
     }
 
@@ -149,6 +151,7 @@ class ProteccionEndpointsIntegracionTest extends ApiIntegracionTest {
                 Arguments.of("TECNICO", "GET /api/v1/activos/{id}", 200),
                 Arguments.of("ADMIN", "POST /api/v1/activos", 201),
                 Arguments.of("ADMIN", "PUT /api/v1/activos/{id}", 200),
+                Arguments.of("TECNICO", "GET /api/v1/activos/{id}/tickets", 200),
                 Arguments.of("ADMIN", "DELETE /api/v1/activos/{id}", 204));
     }
 
