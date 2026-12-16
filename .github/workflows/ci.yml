@@ -21,6 +21,14 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
+      - name: Caché de base de datos de Trivy
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/Dockerfile') }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-
+
       - name: Dar permisos de ejecución a mvnw
         run: chmod +x mvnw
 
@@ -37,13 +45,13 @@ jobs:
           sudo apt-get install -y trivy
 
       - name: Escaneo de vulnerabilidades en dependencias (Trivy FS)
-        run: trivy fs --exit-code 1 --ignore-unfixed --vuln-type library --severity CRITICAL,HIGH .
+        run: trivy fs --exit-code 1 --ignore-unfixed --scanners vuln --pkg-types library --severity CRITICAL,HIGH .
 
       - name: Construir imagen Docker para escaneo
         run: docker build -t ti-desk:ci .
 
       - name: Escaneo de vulnerabilidades en imagen Docker (Trivy Image)
-        run: trivy image --exit-code 1 --ignore-unfixed --vuln-type os,library --severity CRITICAL,HIGH ti-desk:ci
+        run: trivy image --exit-code 1 --ignore-unfixed --scanners vuln --pkg-types os,library --severity CRITICAL,HIGH ti-desk:ci
 
       - name: Publicar reportes de calidad y cobertura
         if: always()
