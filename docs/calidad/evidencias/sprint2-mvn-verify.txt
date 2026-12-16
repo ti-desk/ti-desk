@@ -1,0 +1,44 @@
+TI-Desk · Evidencia de ejecución de pruebas · Sprint 2
+Comando: ./mvnw -B clean verify
+Fecha: 23/11/2026 · Rama main, commit 7ac2df3 (PR #73)
+Entorno: Ubuntu 24.04 (Linux), OpenJDK 21.0.13, Maven 3.10.0 (wrapper), Docker 29.10.0, Testcontainers con postgres:16
+
+--- Análisis estático (QG-3) ---
+You have 0 Checkstyle violations.
+BugInstance size is 0
+
+--- Pruebas por clase (Surefire) ---
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.497 s -- in comentario.ComentarioServiceTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 36.39 s -- in comentario.ComentarioIntegracionTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.028 s -- in comentario.ComentarioControllerTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in seguridad.AuthServiceTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.203 s -- in seguridad.AutenticacionIntegracionTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in seguridad.JwtServiceTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.614 s -- in seguridad.SecurityConfigTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.893 s -- in seguridad.AuthControllerTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.525 s -- in seguridad.JwtAuthenticationFilterTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in seguridad.ProblemDetailSeguridadTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.103 s -- in usuario.RegistroRequestTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.632 s -- in usuario.UsuarioControllerTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in usuario.AdminInicialTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in usuario.UsuarioAdministracionTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.173 s -- in usuario.UsuarioAdministracionIntegracionTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.375 s -- in usuario.UsuarioServiceTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.701 s -- in SemillaDesarrolloTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.065 s -- in InfraestructuraTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in ticket.CategoriaTest
+Tests run: 29, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.705 s -- in ticket.TicketControllerTest
+Tests run: 50, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.081 s -- in ticket.TicketServiceTest
+Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.30 s -- in ticket.TicketFlujoIntegracionTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.974 s -- in ticket.TicketIntegracionTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in ticket.GeneradorFolioTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in ticket.MaquinaEstadosTicketTest
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in ticket.EstadoTicketTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in ticket.PrioridadTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.144 s -- in ticket.TicketSpecificationsTest
+
+--- Resultado ---
+Tests run: 313, Failures: 0, Errors: 0, Skipped: 0
+All coverage checks have been met.
+BUILD SUCCESS
+Total time:  02:18 min

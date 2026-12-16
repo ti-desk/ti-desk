@@ -128,6 +128,13 @@ class ComentarioServiceTest {
     }
 
     @Test
+    void unComentarioInternoNoMarcaLaPrimeraRespuesta() {
+        servicio.comentar(15L, new CrearComentarioRequest("Nota para el equipo", true), 3L, Rol.TECNICO);
+
+        assertThat(ticket.getPrimeraRespuestaEn()).as("el solicitante no lo ve (O-01)").isNull();
+    }
+
+    @Test
     void elComentarioDelSolicitanteNoCuentaComoPrimeraRespuesta() {
         servicio.comentar(15L, new CrearComentarioRequest("¿Hay avance?", false), 7L, Rol.USUARIO);
 

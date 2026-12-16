@@ -90,7 +90,7 @@ folio `TID-AAAA-NNNNN` con un `INSERT ... ON CONFLICT ... RETURNING` atómico, q
 - **Prioridad:** CRITICA, ALTA, MEDIA, BAJA
 - **Estado del ticket:** ABIERTO, ASIGNADO, EN_PROCESO, EN_ESPERA, RESUELTO, CERRADO, CANCELADO
 - **Rol:** USUARIO, TECNICO, ADMIN
-- **Tipo de activo:** LAPTOP, ESCRITORIO, IMPRESORA, SWITCH, ACCESS_POINT, PROYECTOR, OTRO
+- **Tipo de activo:** LAPTOP, ESCRITORIO, IMPRESORA, SWITCH, ACCESS_POINT, PROYECTOR, SERVIDOR, OTRO (SERVIDOR desde V4)
 
 ## Transiciones permitidas del ticket (RF-08, `EstadoTicket` y `MaquinaEstadosTicket`)
 - ABIERTO → ASIGNADO, CANCELADO
